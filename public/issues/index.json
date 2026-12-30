@@ -1,6 +1,17 @@
 {
-  "latest": "2026-12-30",
+  "latest": "2026-12-31",
   "issues": [
+    {
+      "date": "2026-12-31",
+      "issueNumber": 2,
+      "headline": "只审批不修路的官僚版《模拟城市》、无桨巡游的悬浮氦气鲸鱼，与靠颅骨传音的音乐棒棒糖",
+      "top3Titles": [
+        "市政审批局模拟器 · Permit City",
+        "GLORB 声景粒子合成台",
+        "无桨悬浮氦气鲸鱼观察舱"
+      ],
+      "coverImage": "/issues/2026-12-31/creations/01-permit-city/cover.png"
+    },
     {
       "date": "2026-12-30",
       "issueNumber": 1,

@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>无桨悬浮氦气鲸鱼观察舱 · Helium Whale Bot</title>
+  <style>
+    :root {
+      --bg: #eef3f7;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #dbe4ee;
+      --accent: #0ea5e9;
+      --mint: #10b981;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overflow-x: clip;
+      -webkit-text-size-adjust: 100%;
+    }
+    button, input, canvas {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(30, 41, 59, 0.05);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .zero-db {
+      font-size: 11px;
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      background: #e0f7ef;
+      color: #047857;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .top-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .pill:active { transform: scale(0.97); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+      gap: 14px;
+      flex: 1;
+    }
+    .tank-panel, .ctrl-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(30, 41, 59, 0.05);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tank-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .telemetry {
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .tank-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 390px;
+      background: linear-gradient(175deg, #d7ecf8 0%, #f6efe2 72%, #e6d7c3 100%);
+    }
+    #whaleCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .room-tip {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+      border: 1px solid rgba(30, 41, 59, 0.12);
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .ctrl-panel {
+      padding: 14px;
+      gap: 12px;
+    }
+    .sec-head {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+    .box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .row-top b {
+      color: var(--ink);
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .mood-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .mood-btn.active {
+      border-color: var(--accent);
+      background: #eff8ff;
+    }
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .name-input {
+      width: 100%;
+      font-size: 16px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .actions-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .act-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 11px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .act-btn:active { transform: scale(0.97); }
+    .note-box {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 430px;
+      width: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-card img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .modal-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-btns a, .modal-btns button {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-btns .dl {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .tank-wrap { min-height: 280px; height: 40vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>无桨悬浮氦气鲸鱼观察舱 <span class="zero-db">0.0 dB NO PROPELLER</span></h1>
+        <p>灵感源自 MIT Media Lab & 东京大学轻于空气软体伴侣机器人</p>
+      </div>
+      <div class="top-btns">
+        <button class="pill" id="btnSound" type="button">🔊 鲸鸣声效: 关</button>
+        <button class="pill primary" id="btnSnap" type="button">📷 拍立得留念</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="tank-panel">
+        <div class="tank-bar">
+          <span>午后日光客厅 · 浮力巡游测试场</span>
+          <span class="telemetry" id="telemetry">浮力 +0.02N · 高度 1.42m</span>
+        </div>
+        <div class="tank-wrap">
+          <canvas id="whaleCanvas"></canvas>
+          <div class="room-tip" id="roomTip">点击客厅任意处抛出荧光引诱点，鲸鱼会无声游过来贴贴</div>
+        </div>
+      </section>
+
+      <aside class="ctrl-panel">
+        <div class="box">
+          <div>
+            <div class="row-top"><span>🎈 氦气配重浮力</span><b id="lblBuoy">+0.02 N</b></div>
+            <input id="rngBuoy" type="range" min="-0.35" max="0.35" step="0.01" value="0.02" />
+          </div>
+          <div>
+            <div class="row-top"><span>〰️ 尾鳍扑动频率</span><b id="lblFlap">1.4 Hz</b></div>
+            <input id="rngFlap" type="range" min="0.4" max="3.0" step="0.1" value="1.4" />
+          </div>
+          <div>
+            <div class="row-top"><span>🍃 客厅空调微风</span><b id="lblWind">+0.2 m/s</b></div>
+            <input id="rngWind" type="range" min="-1.0" max="1.0" step="0.1" value="0.2" />
+          </div>
+        </div>
+
+        <div>
+          <p class="sec-head">腹光情绪配色</p>
+          <div class="mood-grid">
+            <button class="mood-btn active" data-glow="#6ee7b7,#38bdf8" type="button">
+              <span class="swatch" style="background:#38bdf8;"></span>极光薄荷
+            </button>
+            <button class="mood-btn" data-glow="#fda4af,#fbbf24" type="button">
+              <span class="swatch" style="background:#fda4af;"></span>晚霞蜜桃
+            </button>
+            <button class="mood-btn" data-glow="#a5b4fc,#60a5fa" type="button">
+              <span class="swatch" style="background:#a5b4fc;"></span>深海星蓝
+            </button>
+            <button class="mood-btn" data-glow="#fef08a,#f8fafc" type="button">
+              <span class="swatch" style="background:#fde047;"></span>月光珍珠
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="sec-head">给你的氦气鲸鱼起名</p>
+          <input id="whaleName" class="name-input" type="text" maxlength="16" value="Mew-02 糯米鲸" placeholder="给它取个名字" />
+        </div>
+
+        <div class="actions-2">
+          <button class="act-btn" id="btnBubbles" type="button">🫧 吐光环气泡</button>
+          <button class="act-btn" id="btnHug" type="button">🤍 呼唤来贴贴</button>
+        </div>
+
+        <div class="note-box">
+          真实物理原型依靠氦气囊抵消自重，柔性扑翼尾鳍推进代替高转速螺旋桨，哪怕撞到人也只会像气球一样软绵绵弹开。
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal-card">
+      <strong style="font-size:16px;">📷 客厅氦气鲸鱼拍立得</strong>
+      <img id="modalImg" alt="Helium Whale Polaroid" />
+      <p style="margin:0;font-size:12px;color:var(--muted);text-align:center;">📱 手机 / 钉钉请长按上方拍立得照片保存到相册</p>
+      <div class="modal-btns">
+        <a id="modalDl" class="dl" download="helium-whale-polaroid.png">⬇️ 下载拍立得</a>
+        <button id="modalClose" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    const canvas = document.getElementById('whaleCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 640, ch = 420, dpr = 1;
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      cw = Math.max(280, Math.floor(rect.width));
+      ch = Math.max(240, Math.floor(rect.height));
+      canvas.width = Math.floor(cw * dpr);
+      canvas.height = Math.floor(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
+    else window.addEventListener('resize', resize);
+    resize();
+
+    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    document.getElementById('roomTip').textContent = isTouch
+      ? '轻触客厅任意位置引诱它游过去 · 点击鲸鱼本体可触发呼噜反应'
+      : '点击客厅任意处放置荧光引诱点，或直接轻拍鲸鱼肚皮互动';
+
+    const state = {
+      x: 0.48,
+      y: 0.44,
+      vx: 0.04,
+      vy: 0,
+      angle: 0,
+      buoy: 0.02,
+      flap: 1.4,
+      wind: 0.2,
+      glow: ['#6ee7b7', '#38bdf8'],
+      lure: null,
+      happyTimer: 0,
+      bubbles: [],
+      motes: Array.from({ length: 24 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1 + Math.random() * 2,
+        s: 0.5 + Math.random()
+      })),
+      soundOn: false,
+      audioCtx: null
+    };
+
+    function playChime(high = false) {
+      if (!state.soundOn) return;
+      try {
+        if (!state.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) state.audioCtx = new AC();
+        }
+        if (state.audioCtx && state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().catch(() => {});
+        }
+        if (!state.audioCtx || state.audioCtx.state !== 'running') return;
+        const now = state.audioCtx.currentTime;
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(high ? 523.25 : 293.66, now);
+        osc.frequency.exponentialRampToValueAtTime(high ? 659.25 : 220, now + 0.45);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.58);
+      } catch {}
+    }
+
+    function spawnBubbleRing(count = 6) {
+      const px = state.x * cw;
+      const py = state.y * ch;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        state.bubbles.push({
+          x: px + Math.cos(a) * 18,
+          y: py + Math.sin(a) * 12,
+          vx: Math.cos(a) * 26 + state.wind * 18,
+          vy: -24 - Math.random() * 24,
+          r: 4 + Math.random() * 6,
+          life: 1
+        });
+      }
+    }
+
+    function drawRoom(t) {
+      // Sunlit conservatory window light beams
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 250, 232, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(cw * 0.08, 0);
+      ctx.lineTo(cw * 0.42, 0);
+      ctx.lineTo(cw * 0.65, ch);
+      ctx.lineTo(cw * 0.22, ch);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Floor plane
+      const floorY = ch * 0.84;
+      ctx.fillStyle = '#dfd0bc';
+      ctx.fillRect(0, floorY, cw, ch - floorY);
+      ctx.strokeStyle = 'rgba(120, 95, 70, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, floorY);
+      ctx.lineTo(cw, floorY);
+      ctx.stroke();
+
+      // Potted sage plant on right
+      const px = cw * 0.86;
+      ctx.fillStyle = '#c97b5d';
+      drawRoundedRect(ctx, px - 18, floorY - 30, 36, 32, 6);
+      ctx.fill();
+      ctx.fillStyle = '#5f9473';
+      ctx.beginPath();
+      ctx.ellipse(px - 10, floorY - 46, 10, 22, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(px + 9, floorY - 48, 10, 24, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(px, floorY - 56, 9, 25, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dust motes
+      for (const m of state.motes) {
+        const mx = ((m.x + t * 0.012 * m.s + state.wind * t * 0.02) % 1 + 1) % 1 * cw;
+        const my = ((m.y + Math.sin(t + m.x * 8) * 0.02) % 0.85) * ch;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+        ctx.beginPath();
+        ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawWhale(t) {
+      const px = state.x * cw;
+      const py = state.y * ch;
+      const wag = Math.sin(t * state.flap * Math.PI * 2) * 0.24;
+      const scale = Math.min(1.05, Math.max(0.72, cw / 560));
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(state.angle);
+      ctx.scale(state.vx < -0.005 ? -scale : scale, scale);
+
+      // Soft ambient aura
+      const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 95);
+      aura.addColorStop(0, state.glow[1] + '55');
+      aura.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 95, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Articulated tail fin
+      ctx.save();
+      ctx.translate(-56, 4);
+      ctx.rotate(wag);
+      ctx.fillStyle = state.glow[0];
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(-24, -22, -38, -14);
+      ctx.quadraticCurveTo(-24, 0, -38, 16);
+      ctx.quadraticCurveTo(-22, 20, 0, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Helium balloon main translucent body
+      const bodyGrad = ctx.createLinearGradient(-50, -38, 52, 34);
+      bodyGrad.addColorStop(0, '#ffffff');
+      bodyGrad.addColorStop(0.55, state.glow[0]);
+      bodyGrad.addColorStop(1, state.glow[1]);
+
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(64, 4);
+      ctx.bezierCurveTo(64, -34, -10, -40, -60, 4);
+      ctx.bezierCurveTo(-18, 32, 58, 28, 64, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gloss highlight on helium envelope
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(12, -14, 30, 8, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Side flapping flipper
+      ctx.save();
+      ctx.translate(10, 12);
+      ctx.rotate(0.35 + wag * 0.9);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.ellipse(-6, 8, 16, 7, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Cute eye & happy blush
+      ctx.fillStyle = '#1e293b';
+      if (state.happyTimer > 0) {
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(38, -2, 5, Math.PI, 0);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(38, -2, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(39.2, -3.2, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(30, 7, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+
+      // Buoyancy + wing propulsion + breeze physics (dt normalized)
+      if (state.happyTimer > 0) state.happyTimer = Math.max(0, state.happyTimer - dt);
+
+      // Gentle cruising thrust
+      const targetVx = state.lure
+        ? (state.lure.x - state.x) * 1.4
+        : Math.cos(t * 0.45) * 0.08 * state.flap + state.wind * 0.06;
+      const targetVy = state.lure
+        ? (state.lure.y - state.y) * 1.4
+        : -state.buoy * 0.35 + Math.sin(t * 0.9) * 0.04;
+
+      state.vx += (targetVx - state.vx) * Math.min(1, dt * 2.2);
+      state.vy += (targetVy - state.vy) * Math.min(1, dt * 2.2);
+
+      state.x += state.vx * dt;
+      state.y += state.vy * dt;
+
+      // Soft wall bounce
+      if (state.x < 0.14) { state.x = 0.14; state.vx = Math.abs(state.vx) * 0.6; }
+      if (state.x > 0.86) { state.x = 0.86; state.vx = -Math.abs(state.vx) * 0.6; }
+      if (state.y < 0.15) { state.y = 0.15; state.vy = Math.abs(state.vy) * 0.6; }
+      if (state.y > 0.74) { state.y = 0.74; state.vy = -Math.abs(state.vy) * 0.6; }
+
+      if (state.lure && Math.hypot(state.lure.x - state.x, state.lure.y - state.y) < 0.07) {
+        state.happyTimer = 1.4;
+        spawnBubbleRing(7);
+        playChime(true);
+        state.lure = null;
+      }
+
+      const desiredAngle = Math.max(-0.26, Math.min(0.26, state.vy * 1.6));
+      state.angle += (desiredAngle - state.angle) * Math.min(1, dt * 5);
+
+      ctx.clearRect(0, 0, cw, ch);
+      drawRoom(t);
+
+      // Draw lure beacon if active
+      if (state.lure) {
+        const lx = state.lure.x * cw;
+        const ly = state.lure.y * ch;
+        const pulse = 8 + Math.sin(t * 6) * 3;
+        ctx.strokeStyle = state.glow[1];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(lx, ly, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw bubbles
+      for (let i = state.bubbles.length - 1; i >= 0; i--) {
+        const b = state.bubbles[i];
+        b.life -= dt * 0.7;
+        if (b.life <= 0) { state.bubbles.splice(i, 1); continue; }
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        ctx.globalAlpha = b.life * 0.85;
+        ctx.strokeStyle = state.glow[1];
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      drawWhale(t);
+
+      const altMeters = (2.4 - state.y * 2.2).toFixed(2);
+      const sign = state.buoy >= 0 ? '+' : '';
+      document.getElementById('telemetry').textContent = `浮力 ${sign}${state.buoy.toFixed(2)}N · 悬停高度 ${altMeters}m`;
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      if (Math.hypot(nx - state.x, ny - state.y) < 0.14) {
+        state.happyTimer = 1.8;
+        spawnBubbleRing(10);
+        playChime(true);
+      } else {
+        state.lure = { x: Math.min(0.86, Math.max(0.14, nx)), y: Math.min(0.72, Math.max(0.16, ny)) };
+        playChime(false);
+      }
+    });
+
+    document.getElementById('rngBuoy').addEventListener('input', (e) => {
+      state.buoy = Number(e.target.value);
+      document.getElementById('lblBuoy').textContent = `${state.buoy >= 0 ? '+' : ''}${state.buoy.toFixed(2)} N`;
+    });
+    document.getElementById('rngFlap').addEventListener('input', (e) => {
+      state.flap = Number(e.target.value);
+      document.getElementById('lblFlap').textContent = `${state.flap.toFixed(1)} Hz`;
+    });
+    document.getElementById('rngWind').addEventListener('input', (e) => {
+      state.wind = Number(e.target.value);
+      document.getElementById('lblWind').textContent = `${state.wind >= 0 ? '+' : ''}${state.wind.toFixed(1)} m/s`;
+    });
+
+    document.querySelectorAll('.mood-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.glow = btn.dataset.glow.split(',');
+        spawnBubbleRing(5);
+      });
+    });
+
+    document.getElementById('btnBubbles').addEventListener('click', () => {
+      spawnBubbleRing(12);
+      playChime(true);
+    });
+    document.getElementById('btnHug').addEventListener('click', () => {
+      state.lure = { x: 0.5, y: 0.45 };
+      state.happyTimer = 1.6;
+      playChime(false);
+    });
+
+    document.getElementById('btnSound').addEventListener('click', (e) => {
+      state.soundOn = !state.soundOn;
+      e.currentTarget.textContent = state.soundOn ? '🔊 鲸鸣声效: 开' : '🔊 鲸鸣声效: 关';
+      if (state.soundOn) playChime(true);
+    });
+
+    document.getElementById('btnSnap').addEventListener('click', () => {
+      const card = document.createElement('canvas');
+      card.width = 640;
+      card.height = 540;
+      const c = card.getContext('2d');
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 0, card.width, card.height);
+      c.strokeStyle = '#dbe4ee';
+      c.lineWidth = 3;
+      drawRoundedRect(c, 12, 12, card.width - 24, card.height - 24, 14);
+      c.stroke();
+
+      c.drawImage(canvas, 34, 34, 572, 376);
+      c.strokeStyle = '#e2e8f0';
+      c.lineWidth = 1.5;
+      c.strokeRect(34, 34, 572, 376);
+
+      const petName = (document.getElementById('whaleName').value || 'Mew-02 糯米鲸').trim();
+      c.fillStyle = '#1e293b';
+      c.font = 'bold 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      c.fillText(`${petName} · 室内悬浮巡游`, 34, 456);
+
+      c.fillStyle = '#64748b';
+      c.font = '15px "SF Mono", ui-monospace, monospace';
+      const altMeters = (2.4 - state.y * 2.2).toFixed(2);
+      c.fillText(`0.0 dB NOISE · BUOYANCY ${state.buoy >= 0 ? '+' : ''}${state.buoy.toFixed(2)}N · ALT ${altMeters}m`, 34, 488);
+
+      c.fillStyle = '#94a3b8';
+      c.font = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      c.fillText('Daily Spark 2026-12-31 · Helium Whale Companion Bot', 34, 514);
+
+      const url = card.toDataURL('image/png');
+      document.getElementById('modalImg').src = url;
+      document.getElementById('modalDl').href = url;
+      document.getElementById('modal').classList.add('open');
+    });
+
+    document.getElementById('modalClose').addEventListener('click', () => {
+      document.getElementById('modal').classList.remove('open');
+    });
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+    });
+  </script>
+</body>
+</html>

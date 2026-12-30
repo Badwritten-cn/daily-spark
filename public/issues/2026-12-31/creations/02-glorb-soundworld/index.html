@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GLORB · 零音频文件声景合成台</title>
+  <style>
+    :root {
+      --bg: #070a14;
+      --panel: #101628;
+      --panel-soft: #161e35;
+      --border: rgba(148, 179, 255, 0.18);
+      --text: #eef3ff;
+      --muted: #95a4c6;
+      --cyan: #38f2d1;
+      --amber: #ffb84d;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 20% 0%, #131c38 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overflow-x: clip;
+      -webkit-text-size-adjust: 100%;
+    }
+    button, input, select, canvas {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(16, 22, 40, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 242, 209, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 242, 209, 0.35);
+    }
+    .title-wrap p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.glow {
+      background: linear-gradient(135deg, #22c5a9, #3b82f6);
+      border-color: transparent;
+      color: #04101b;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+      gap: 14px;
+      flex: 1;
+    }
+    .stage-card, .ctrl-card {
+      background: rgba(16, 22, 40, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .stage-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 390px;
+      background: radial-gradient(circle at 50% 50%, #101936 0%, #060812 85%);
+    }
+    #glorbCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hint-pill {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(7, 10, 20, 0.78);
+      border: 1px solid var(--border);
+      color: #d6e2ff;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .ctrl-card {
+      padding: 14px;
+      gap: 12px;
+    }
+    .sec-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+    .world-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .world-btn {
+      border: 1px solid var(--border);
+      background: var(--panel-soft);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .world-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 242, 209, 0.12);
+    }
+    .world-btn strong { font-size: 13px; }
+    .world-btn span { font-size: 11px; color: var(--muted); }
+
+    .slider-box {
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slider-label b {
+      color: var(--cyan);
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      margin: 0;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .text-input {
+      width: 100%;
+      font-size: 16px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1020;
+      color: var(--text);
+    }
+
+    .tool-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat-strip {
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 15, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-card img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .modal-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-btns a, .modal-btns button {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-soft);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-btns .dl {
+      background: var(--cyan);
+      color: #05111a;
+      border-color: transparent;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .stage-wrap { min-height: 290px; height: 42vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div class="title-wrap">
+        <h1>GLORB 声景粒子合成台 <span class="badge">0 KB AUDIO</span></h1>
+        <p>纯 Web Audio 数学振荡器驱动的程序化声音宇宙 · 致敬开源项目 GLORB</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn glow" id="btnAudio" type="button">▶ 开启实时合成声场</button>
+        <button class="btn" id="btnPostcard" type="button">📸 导出声纹明信片</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="stage-card">
+        <div class="stage-bar">
+          <span id="worldStatus">当前声场：赛博雨林 · Cyber Rain</span>
+          <span id="nodeCount">声源节点：5 颗</span>
+        </div>
+        <div class="stage-wrap">
+          <canvas id="glorbCanvas"></canvas>
+          <div class="hint-pill" id="hintPill">点击空处播种新声源 · 拖动节点调音高</div>
+        </div>
+      </section>
+
+      <aside class="ctrl-card">
+        <div>
+          <p class="sec-title">选择声景宇宙</p>
+          <div class="world-grid" id="worldGrid">
+            <button class="world-btn active" data-world="rain" type="button">
+              <strong>🌿 赛博雨林</strong>
+              <span>五声音阶滴水合成</span>
+            </button>
+            <button class="world-btn" data-world="abyss" type="button">
+              <strong>🌊 深海脉冲</strong>
+              <span>低频潜艇谐波共振</span>
+            </button>
+            <button class="world-btn" data-world="glass" type="button">
+              <strong>🔮 玻璃八音盒</strong>
+              <span>FM 清脆晶振泛音</span>
+            </button>
+            <button class="world-btn" data-world="orbit" type="button">
+              <strong>🪐 轨道风铃</strong>
+              <span>星际多普勒氛围场</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-row">
+            <div class="slider-label"><span>脉冲律动 BPM</span><b id="lblBpm">108</b></div>
+            <input id="rngBpm" type="range" min="60" max="168" value="108" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>星云轨道转速</span><b id="lblSpeed">1.0x</b></div>
+            <input id="rngSpeed" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>泛音亮度 / 滤波</span><b id="lblBright">68%</b></div>
+            <input id="rngBright" type="range" min="15" max="100" value="68" />
+          </div>
+        </div>
+
+        <div>
+          <p class="sec-title">声纹明信片题词</p>
+          <input id="postcardTitle" class="text-input" type="text" maxlength="24" value="2026 最后一晚的算法风声" placeholder="写一句声景题词" />
+        </div>
+
+        <div class="tool-row">
+          <button class="btn" id="btnRandom" type="button">🎲 重组星图</button>
+          <button class="btn" id="btnClear" type="button">🧹 仅留主星</button>
+        </div>
+
+        <div class="stat-strip" id="statStrip">
+          ENGINE: IDLE · 44.1kHz PROCEDURAL SYNTH · CLICK STAGE TO UNLOCK AUDIO
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal-card">
+      <strong style="font-size:16px;">🌌 GLORB 声纹星图明信片</strong>
+      <img id="modalImg" alt="GLORB Sound Postcard" />
+      <p style="margin:0;font-size:12px;color:var(--muted);text-align:center;">📱 手机 / 钉钉请长按上方图片保存到相册</p>
+      <div class="modal-btns">
+        <a id="modalDl" class="dl" download="glorb-soundworld.png">⬇️ 下载高清图</a>
+        <button id="modalClose" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    const WORLDS = {
+      rain: {
+        name: '赛博雨林 · Cyber Rain',
+        colors: ['#38f2d1', '#38bdf8', '#a3e635'],
+        wave: 'sine',
+        scale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25],
+        baseFreq: 130.81
+      },
+      abyss: {
+        name: '深海脉冲 · Abyss Pulse',
+        colors: ['#38bdf8', '#6366f1', '#2dd4bf'],
+        wave: 'triangle',
+        scale: [110.00, 130.81, 146.83, 164.81, 196.00, 220.00, 261.63, 293.66],
+        baseFreq: 65.41
+      },
+      glass: {
+        name: '玻璃八音盒 · Glass Musicbox',
+        colors: ['#f472b6', '#c084fc', '#60a5fa'],
+        wave: 'sine',
+        scale: [392.00, 440.00, 493.88, 587.33, 659.25, 783.99, 880.00, 987.77],
+        baseFreq: 196.00
+      },
+      orbit: {
+        name: '轨道风铃 · Orbital Chimes',
+        colors: ['#ffb84d', '#fb7185', '#a78bfa'],
+        wave: 'triangle',
+        scale: [220.00, 277.18, 329.63, 440.00, 554.37, 659.25, 880.00, 1108.73],
+        baseFreq: 110.00
+      }
+    };
+
+    const state = {
+      worldKey: 'rain',
+      bpm: 108,
+      speed: 1.0,
+      bright: 68,
+      playing: false,
+      nodes: [],
+      ripples: [],
+      stars: Array.from({ length: 48 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.7 + Math.random() * 1.5,
+        p: Math.random() * Math.PI * 2
+      })),
+      dragIndex: -1,
+      audioCtx: null,
+      masterGain: null,
+      filterNode: null,
+      stepAccum: 0,
+      stepCursor: 0
+    };
+
+    const canvas = document.getElementById('glorbCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 640, ch = 440, dpr = 1;
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      cw = Math.max(280, Math.floor(rect.width));
+      ch = Math.max(240, Math.floor(rect.height));
+      canvas.width = Math.floor(cw * dpr);
+      canvas.height = Math.floor(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
+    else window.addEventListener('resize', resize);
+    resize();
+
+    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    document.getElementById('hintPill').textContent = isTouch
+      ? '轻触画布播种声源节点 · 拖动改变音高'
+      : '点击空处播种声源节点 · 拖拽调音高 · 双击节点移除';
+
+    function seedNodes(count = 5) {
+      state.nodes = [];
+      const w = WORLDS[state.worldKey];
+      for (let i = 0; i < count; i++) {
+        state.nodes.push({
+          angle: (i / count) * Math.PI * 2 + Math.random() * 0.4,
+          dist: 0.18 + (i / count) * 0.24,
+          dir: i % 2 === 0 ? 1 : -1,
+          size: 7 + (i % 3) * 3,
+          color: w.colors[i % w.colors.length],
+          pulse: 0
+        });
+      }
+      updateLabels();
+    }
+
+    function updateLabels() {
+      const w = WORLDS[state.worldKey];
+      document.getElementById('worldStatus').textContent = `当前声场：${w.name}`;
+      document.getElementById('nodeCount').textContent = `声源节点：${state.nodes.length} 颗`;
+      document.getElementById('statStrip').textContent = state.playing
+        ? `ENGINE: LIVE · ${state.bpm} BPM · ${state.nodes.length} OSCILLATORS ACTIVE`
+        : 'ENGINE: READY · CLICK PLAY OR TAP STAGE TO HEAR SYNTHESIS';
+    }
+
+    function ensureAudio() {
+      try {
+        if (!state.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          state.audioCtx = new AC();
+          state.filterNode = state.audioCtx.createBiquadFilter();
+          state.filterNode.type = 'lowpass';
+          state.filterNode.frequency.value = 600 + state.bright * 38;
+          state.masterGain = state.audioCtx.createGain();
+          state.masterGain.gain.value = 0.28;
+          state.filterNode.connect(state.masterGain);
+          state.masterGain.connect(state.audioCtx.destination);
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().then(() => {
+            updateLabels();
+          }).catch(() => {});
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function triggerNote(node) {
+      node.pulse = 1;
+      const w = WORLDS[state.worldKey];
+      const maxR = Math.min(cw, ch) * 0.45;
+      const x = cw * 0.5 + Math.cos(node.angle) * node.dist * maxR * 2;
+      const y = ch * 0.5 + Math.sin(node.angle) * node.dist * maxR * 2;
+      state.ripples.push({ x, y, r: node.size, maxR: 54 + node.size * 3, color: node.color, life: 1 });
+
+      if (!state.playing || !state.audioCtx || state.audioCtx.state !== 'running') return;
+      try {
+        const now = state.audioCtx.currentTime;
+        const scaleIdx = Math.min(w.scale.length - 1, Math.max(0, Math.floor((1 - node.dist * 2) * w.scale.length)));
+        const freq = w.scale[scaleIdx];
+
+        const osc = state.audioCtx.createOscillator();
+        const mod = state.audioCtx.createOscillator();
+        const modGain = state.audioCtx.createGain();
+        const env = state.audioCtx.createGain();
+
+        osc.type = w.wave;
+        osc.frequency.setValueAtTime(freq, now);
+
+        // Gentle FM shimmer
+        mod.frequency.setValueAtTime(freq * 2, now);
+        modGain.gain.setValueAtTime(state.worldKey === 'glass' ? 65 : 18, now);
+        mod.connect(modGain);
+        modGain.connect(osc.frequency);
+
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.22, now + 0.025);
+        env.gain.exponentialRampToValueAtTime(0.001, now + (state.worldKey === 'abyss' ? 0.95 : 0.55));
+
+        osc.connect(env);
+        env.connect(state.filterNode);
+        osc.start(now);
+        mod.start(now);
+        osc.stop(now + 1.0);
+        mod.stop(now + 1.0);
+      } catch {}
+    }
+
+    function togglePlay(forceOn = false) {
+      const ok = ensureAudio();
+      if (!ok) return;
+      state.playing = forceOn ? true : !state.playing;
+      const btn = document.getElementById('btnAudio');
+      btn.textContent = state.playing ? '⏸ 暂停声场合成' : '▶ 开启实时合成声场';
+      updateLabels();
+    }
+
+    seedNodes(5);
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+
+      ctx.clearRect(0, 0, cw, ch);
+      const cx = cw * 0.5;
+      const cy = ch * 0.5;
+      const maxR = Math.min(cw, ch) * 0.43;
+      const world = WORLDS[state.worldKey];
+
+      // Twinkling background stars
+      for (const s of state.stars) {
+        const a = 0.25 + 0.45 * Math.sin(t * 1.4 + s.p);
+        ctx.fillStyle = `rgba(214, 228, 255, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x * cw, s.y * ch, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Concentric harmonic rings
+      for (let i = 1; i <= 4; i++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * (i / 4), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(148, 179, 255, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Sweeping radar/arpeggiator arm
+      const stepDur = 60 / state.bpm / 2;
+      state.stepAccum += dt;
+      if (state.stepAccum >= stepDur) {
+        state.stepAccum -= stepDur;
+        if (state.nodes.length > 0) {
+          const target = state.nodes[state.stepCursor % state.nodes.length];
+          triggerNote(target);
+          state.stepCursor++;
+        }
+      }
+
+      // Update nodes & draw constellation web
+      const positions = state.nodes.map((n, idx) => {
+        if (idx !== state.dragIndex) {
+          n.angle += n.dir * dt * state.speed * (0.28 + (0.5 - n.dist) * 0.5);
+        }
+        n.pulse = Math.max(0, n.pulse - dt * 2.2);
+        const rPx = n.dist * maxR * 2;
+        return {
+          x: cx + Math.cos(n.angle) * rPx,
+          y: cy + Math.sin(n.angle) * rPx,
+          n
+        };
+      });
+
+      ctx.strokeStyle = 'rgba(56, 242, 209, 0.18)';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < positions.length; i++) {
+        const a = positions[i];
+        const b = positions[(i + 1) % positions.length];
+        if (positions.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(a.x, a.y);
+        ctx.strokeStyle = 'rgba(148, 179, 255, 0.10)';
+        ctx.stroke();
+      }
+
+      // Center core GLORB
+      const corePulse = 18 + Math.sin(t * (state.bpm / 30)) * 3.5;
+      const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, corePulse * 2.4);
+      grad.addColorStop(0, world.colors[0]);
+      grad.addColorStop(1, 'rgba(56, 242, 209, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, corePulse * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ripples
+      for (let i = state.ripples.length - 1; i >= 0; i--) {
+        const rp = state.ripples[i];
+        rp.life -= dt * 1.35;
+        if (rp.life <= 0) {
+          state.ripples.splice(i, 1);
+          continue;
+        }
+        const curR = rp.r + (rp.maxR - rp.r) * (1 - rp.life);
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, curR, 0, Math.PI * 2);
+        ctx.strokeStyle = rp.color;
+        ctx.globalAlpha = rp.life * 0.55;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Nodes
+      for (const p of positions) {
+        const rad = p.n.size + p.n.pulse * 6;
+        ctx.fillStyle = p.n.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    function pointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!state.playing) togglePlay(true);
+      const { x, y } = pointerPos(e);
+      const cx = cw * 0.5, cy = ch * 0.5, maxR = Math.min(cw, ch) * 0.43;
+
+      let hit = -1;
+      for (let i = 0; i < state.nodes.length; i++) {
+        const n = state.nodes[i];
+        const nx = cx + Math.cos(n.angle) * n.dist * maxR * 2;
+        const ny = cy + Math.sin(n.angle) * n.dist * maxR * 2;
+        if (Math.hypot(x - nx, y - ny) < 24) { hit = i; break; }
+      }
+
+      if (hit >= 0) {
+        state.dragIndex = hit;
+        triggerNote(state.nodes[hit]);
+      } else if (state.nodes.length < 14) {
+        const dx = x - cx, dy = y - cy;
+        const dist = Math.min(0.47, Math.max(0.08, Math.hypot(dx, dy) / (maxR * 2)));
+        const w = WORLDS[state.worldKey];
+        const newNode = {
+          angle: Math.atan2(dy, dx),
+          dist,
+          dir: state.nodes.length % 2 === 0 ? 1 : -1,
+          size: 7 + (state.nodes.length % 3) * 2.5,
+          color: w.colors[state.nodes.length % w.colors.length],
+          pulse: 1
+        };
+        state.nodes.push(newNode);
+        state.dragIndex = state.nodes.length - 1;
+        triggerNote(newNode);
+        updateLabels();
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (state.dragIndex < 0) return;
+      const { x, y } = pointerPos(e);
+      const cx = cw * 0.5, cy = ch * 0.5, maxR = Math.min(cw, ch) * 0.43;
+      const dx = x - cx, dy = y - cy;
+      const n = state.nodes[state.dragIndex];
+      if (n) {
+        n.angle = Math.atan2(dy, dx);
+        n.dist = Math.min(0.47, Math.max(0.08, Math.hypot(dx, dy) / (maxR * 2)));
+      }
+    });
+
+    window.addEventListener('pointerup', () => { state.dragIndex = -1; });
+
+    canvas.addEventListener('dblclick', (e) => {
+      if (state.nodes.length <= 1) return;
+      const { x, y } = pointerPos(e);
+      const cx = cw * 0.5, cy = ch * 0.5, maxR = Math.min(cw, ch) * 0.43;
+      const idx = state.nodes.findIndex(n => {
+        const nx = cx + Math.cos(n.angle) * n.dist * maxR * 2;
+        const ny = cy + Math.sin(n.angle) * n.dist * maxR * 2;
+        return Math.hypot(x - nx, y - ny) < 26;
+      });
+      if (idx >= 0) {
+        state.nodes.splice(idx, 1);
+        updateLabels();
+      }
+    });
+
+    document.getElementById('btnAudio').addEventListener('click', () => togglePlay());
+
+    document.querySelectorAll('.world-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.world-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.worldKey = btn.dataset.world;
+        const w = WORLDS[state.worldKey];
+        state.nodes.forEach((n, i) => { n.color = w.colors[i % w.colors.length]; });
+        updateLabels();
+        if (!state.playing) togglePlay(true);
+      });
+    });
+
+    document.getElementById('rngBpm').addEventListener('input', (e) => {
+      state.bpm = Number(e.target.value);
+      document.getElementById('lblBpm').textContent = state.bpm;
+      updateLabels();
+    });
+    document.getElementById('rngSpeed').addEventListener('input', (e) => {
+      state.speed = Number(e.target.value);
+      document.getElementById('lblSpeed').textContent = `${state.speed.toFixed(1)}x`;
+    });
+    document.getElementById('rngBright').addEventListener('input', (e) => {
+      state.bright = Number(e.target.value);
+      document.getElementById('lblBright').textContent = `${state.bright}%`;
+      if (state.filterNode) state.filterNode.frequency.value = 500 + state.bright * 42;
+    });
+
+    document.getElementById('btnRandom').addEventListener('click', () => seedNodes(5 + Math.floor(Math.random() * 4)));
+    document.getElementById('btnClear').addEventListener('click', () => seedNodes(1));
+
+    document.getElementById('btnPostcard').addEventListener('click', () => {
+      const card = document.createElement('canvas');
+      card.width = 720;
+      card.height = 540;
+      const c = card.getContext('2d');
+      c.fillStyle = '#070a14';
+      c.fillRect(0, 0, card.width, card.height);
+      c.drawImage(canvas, 28, 28, 664, 390);
+      c.strokeStyle = 'rgba(148, 179, 255, 0.35)';
+      c.lineWidth = 2;
+      drawRoundedRect(c, 28, 28, 664, 390, 14);
+      c.stroke();
+
+      c.fillStyle = '#eef3ff';
+      c.font = 'bold 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const title = (document.getElementById('postcardTitle').value || 'GLORB 声纹明信片').trim();
+      c.fillText(title, 32, 462);
+
+      c.fillStyle = '#38f2d1';
+      c.font = '15px "SF Mono", ui-monospace, monospace';
+      c.fillText(`${WORLDS[state.worldKey].name} · ${state.bpm} BPM · ${state.nodes.length} NODES`, 32, 494);
+
+      c.fillStyle = '#95a4c6';
+      c.font = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      c.fillText('Daily Spark 2026-12-31 · Procedural Web Audio', 32, 518);
+
+      const dataUrl = card.toDataURL('image/png');
+      document.getElementById('modalImg').src = dataUrl;
+      document.getElementById('modalDl').href = dataUrl;
+      document.getElementById('modal').classList.add('open');
+    });
+
+    document.getElementById('modalClose').addEventListener('click', () => {
+      document.getElementById('modal').classList.remove('open');
+    });
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+    });
+  </script>
+</body>
+</html>

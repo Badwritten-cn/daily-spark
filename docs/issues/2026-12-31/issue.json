@@ -1,0 +1,158 @@
+{
+  "date": "2026-12-31",
+  "issueNumber": 2,
+  "headline": "只审批不修路的官僚版《模拟城市》、无桨巡游的悬浮氦气鲸鱼，与靠颅骨传音的音乐棒棒糖",
+  "editorNote": "2026 年的最后一天，全球创造者们不约而同把幽默感与物理奇思拉满：有人把市政繁文缛节直接做成硬核沙盘《只批不建城市》，有人给客厅造出会自己游动的静音氦气鲸鱼，还有人在开源世界用零音频文件的纯算法合成出整座声音宇宙。今天前 3 名我们分别落地为一座市政审批思辨沙盘、一台实时粒子声景合成台，以及一间无桨悬浮氦气鲸鱼物理实验室。",
+  "top10": [
+    {
+      "rank": 1,
+      "title": "「SimCity, but with Permits」：不修路只盖章的讽刺城市沙盘，把市政审批变成极限挑战",
+      "category": "开源整活",
+      "region": "Global",
+      "summary": "登上 Show HN 热门榜的脑洞开源模拟游戏，反其道把普通城市建造里的“拖拖拽拽建高楼”换成“填表、分区听证、环评复核与盖章驳回”。你想在街角种一棵树或摆个咖啡摊，得先闯过五道奇葩条例关卡，让玩家在荒诞的官僚流程里切身感受城市规划背后的隐形博弈。",
+      "sparkQuestion": "如果把现实里最让人头疼的流程（比如搬家、装修、办签证或公司报销）改造成策略游戏规则，哪一步最适合成为核心玩法机制？",
+      "sourceName": "Best of Show HN",
+      "sourceUrl": "https://bestofshowhn.com/2026",
+      "creationId": "01-permit-city"
+    },
+    {
+      "rank": 2,
+      "title": "「GLORB」：不带一个音频文件的纯代码声景宇宙，用浏览器数学公式合成奇幻声场",
+      "category": "创意工具",
+      "region": "Europe",
+      "summary": "开发者 Matteo Bassi 开源的浏览器原生程序化声音生成器 GLORB，彻底抛弃 MP3 采样库，只靠 Web Audio 振荡器、滤波器与调制算法就在网页里实时生长出数十个迥异的声景世界。拨动屏幕上的声学节点，连音阶琶音和环境混响都会跟着你的手指实时变形。",
+      "sparkQuestion": "当“音频体积只有几 KB 纯代码”就能凭空长出无穷变化的环境音乐，游戏、冥想应用和数字明信片还能怎么利用这种零素材声景？",
+      "sourceName": "GLORB / GitHub Pages",
+      "sourceUrl": "https://bassimatte.github.io/glorb/",
+      "creationId": "02-glorb-soundworld"
+    },
+    {
+      "rank": 3,
+      "title": "MIT 与东京实验室联合造出「无桨悬浮氦气鲸鱼机器人」：不用螺旋桨，在客厅无声游弋",
+      "category": "前沿机器人",
+      "region": "US / JP",
+      "summary": "MIT Media Lab 联合东京科研团队打造了灵感来自《小飞侠》和《宝可梦》梦幻的轻于空气软体机器人。它抛弃嗡嗡作响的无人机螺旋桨，靠充入氦气的浮力搭配柔性扑翼尾鳍，能像深海鲸鱼一样在室内安静滑翔，甚至安全地给人类一个轻柔的零噪音拥抱。",
+      "sparkQuestion": "如果家用机器人不再是冰冷的金属扫地机，而是像水母或气球一样缓慢漂浮在半空的柔软陪伴体，你会想让它替你承担什么情绪功能？",
+      "sourceName": "Interesting Engineering",
+      "sourceUrl": "https://interestingengineering.com/ai-robotics/video-floating-robot-inspired-by-tinker-bell-and-mew-reimagines-home-companionship",
+      "creationId": "03-helium-whale-bot"
+    },
+    {
+      "rank": 4,
+      "title": "「Lollipop Star」骨传导音乐棒棒糖：含在嘴里一按底座，只有你颅骨能听见整首歌",
+      "category": "奇葩硬件",
+      "region": "US",
+      "summary": "CES 2026 最怪也最抢镜的不到 10 美元小发明：外观看上去只是一根普通水果味棒棒糖，但当你按下糖棍底部的开关含进嘴里，微型振子就会通过牙齿和颌骨把正版音乐直接传进内耳——旁人完全听不到声音，唯有你脑海里正在开私人演唱会。",
+      "sparkQuestion": "把音频播放器藏进可食用糖果只是起点，还有哪些每天必经的口腔/触觉动作可以顺手变成“只有自己能感知的秘密信息通道”？",
+      "sourceName": "TechRadar",
+      "sourceUrl": "https://www.techradar.com/tech-events/the-7-weirdest-gadgets-weve-seen-at-ces-2026-from-a-musical-popsicle-to-headphones-with-eyes"
+    },
+    {
+      "rank": 5,
+      "title": "MIT「Labububot」滚球怪物机器人：用 12 颗潮玩公仔头拼出专治“完美机器人审美疲劳”的怪兽",
+      "category": "奇葩硬件",
+      "region": "US",
+      "summary": "厌倦了科技公司清一色圆润乖巧的白胖机器人，MIT 个人机器人研究组干脆用 12 颗互相咬合的 Labubu 潮玩塑料头拼出一颗会满地乱滚的球形社交机器人。研究团队刻意拥抱互联网怪诞美学与尴尬感，观察人类面对“奇丑又莫名上头”的机器时会产生怎样的新互动。",
+      "sparkQuestion": "为什么我们总觉得完美的机器像客服，而略带怪异、荒诞甚至“不讨好人类”的造物反而更容易让人产生真实情感投射？",
+      "sourceName": "Designboom",
+      "sourceUrl": "https://www.designboom.com/technology/meet-labububot-mit-rolling-franken-robot-twelve-labubu-heads/"
+    },
+    {
+      "rank": 6,
+      "title": "2026 搞笑诺贝尔奖移师苏黎世：靠「地下埋纯棉内裤」测土壤健康，用流体力学根治小便池飞溅",
+      "category": "冷门科学",
+      "region": "Global / CH",
+      "summary": "2026 年搞笑诺贝尔奖把“先大笑、再思考”发挥到极致：有团队在全球泥土里埋下数百条纯棉内裤，靠布料被微生物啃噬的残破度低成本诊断土壤生态；另一组牛津生物力学学者则严肃建立液滴撞击模型，只为彻底解决公共卫生间千古难题——防溅小便池。",
+      "sparkQuestion": "“把纯棉内裤埋进土里”之所以成为天才公民科学实验，是因为载体人人都懂且零门槛——身边还有哪些日用品能充当免费环境传感器？",
+      "sourceName": "澎湃新闻",
+      "sourceUrl": "https://www.thepaper.cn/newsDetail_forward_34015995"
+    },
+    {
+      "rank": 7,
+      "title": "1,000 光年外离奇“人间蒸发”的巨型系外行星：被霸道邻居用引力硬拽出地球视线",
+      "category": "太空探索",
+      "region": "US",
+      "summary": "天文学家观测到一颗距地球约 1,000 光年的气态巨行星突然从凌日望远镜视野里“彻底失踪”。追踪排查后发现并非宇宙灵异事件，而是它旁边那颗质量巨大的邻居行星不断施加强大引力摄动，硬生生把这颗倒霉行星的公转轨道倾角掰偏出了地球的观测窗口。",
+      "sparkQuestion": "宇宙中看似稳定的行星轨道也会被邻居悄悄掰偏视角，我们平时用“单一指标监控”判断事物是否消失时，是不是也漏掉了被移出视野的真相？",
+      "sourceName": "UCLA Newsroom",
+      "sourceUrl": "https://newsroom.ucla.edu/stories/weird-wacky-and-worth-knowing-2026-in-ucla-science"
+    },
+    {
+      "rank": 8,
+      "title": "「Friction-Maxxing（刻意加阻）」流行：人们开始布置无 Wi-Fi 的模拟房间，故意给生活找麻烦",
+      "category": "全球文化",
+      "region": "Global",
+      "summary": "当算法和一键自动化把日子打磨得只剩指尖滑动，2026 年底海外社交圈兴起反向潮流“Friction-Maxxing（摩擦力最大化）”：年轻人在家里辟出断网断屏的“Analog Room（模拟房间）”，用需要手动拨盘、拧发条、换碟片的笨拙物件，刻意拉慢时间流逝的体感。",
+      "sparkQuestion": "软件产品经理天天琢磨如何“减少用户点击次数”，反过来想，有哪些体验其实是加一点点仪式感的“物理阻力”才更让人上瘾？",
+      "sourceName": "ELLE Decor",
+      "sourceUrl": "https://www.elledecor.com/design-decorate/trends/a74773332/interior-design-trends-viral/"
+    },
+    {
+      "rank": 9,
+      "title": "柏林美术馆「40 万块积木的失控雕塑」：没有围栏和讲解员，观众每天亲自推倒重建展品",
+      "category": "互动艺术",
+      "region": "DE",
+      "summary": "在柏林汉堡车站美术馆，艺术家 Lina Lapelytė 直接把 40 万块原木方块铺满展厅。这件没有最终定稿的雕塑彻底把“施工权”交给进馆的普通人——上一秒有人搭起高塔，下一秒就有孩子拿走底座积木重新垒成迷宫，展品本身成了一场永不收工的集体协作现场。",
+      "sparkQuestion": "如果把一座网站、一份报告或一场展览的“最后 30% 完成度”故意留白交给访问者集体改写，它会塌房还是会长出创作者想不到的奇迹？",
+      "sourceName": "Artify Journal",
+      "sourceUrl": "https://artify.photo/blogs/journal/innovative-art-display-examples-for-designers-in-2026"
+    },
+    {
+      "rank": 10,
+      "title": "「Glyde」防手残智能理发推子：内置倾角与手速雷达，只要你手抖失误刀头就瞬间缩回",
+      "category": "工业设计",
+      "region": "Global",
+      "summary": "自己在家推寸头最怕一失手剃出一块斑秃？这款集齐工业脑洞的智能理发器通过内置陀螺仪和配套定位发带实时追踪推子角度与移动速度，一旦检测到你动作偏航、即将越界剪坏发型，保护机制就会闪电收回刀片，“从物理层面上帮手残党防翻车”。",
+      "sparkQuestion": "过去智能硬件只会“报错提醒”，而 Glyde 选择“在犯错瞬间物理接管并撤回动作”——还有哪些手工工具急需这种主动防呆保护？",
+      "sourceName": "Gizmodo",
+      "sourceUrl": "https://gizmodo.com/the-weirdest-gadgets-we-saw-at-ces-2026-2000708217"
+    }
+  ],
+  "top3Creations": [
+    {
+      "id": "01-permit-city",
+      "fromRank": 1,
+      "title": "市政审批局模拟器 · Permit City",
+      "archetype": "decision-sandbox",
+      "archetypeLabel": "思辨沙盘",
+      "pitch": "化身为新上任的荒诞城市审批官！面对市民递来的“街角种棵银杏树”“深夜猫咖扩音”“屋顶停氦气鲸鱼”等奇葩申请，你要在居民满意度、合规繁文缛节、财政预算和城市混乱度之间盖下「准予施工」「补交七份附件」或「就地驳回」，实时看着等距微型城市在审批中疯长或瘫痪。",
+      "entryPath": "/issues/2026-12-31/creations/01-permit-city/index.html",
+      "coverPath": "/issues/2026-12-31/creations/01-permit-city/cover.png",
+      "highlights": [
+        "10+ 荒诞市政审批案件沙盘",
+        "等距城市地块实时演化画布",
+        "生成可保存的年度执政考评印章卡"
+      ]
+    },
+    {
+      "id": "02-glorb-soundworld",
+      "fromRank": 2,
+      "title": "GLORB 声景粒子合成台",
+      "archetype": "audio-visual",
+      "archetypeLabel": "声画实验",
+      "pitch": "零音频文件、纯 Web Audio 实时物理合成！在深邃星云画布上点击或拖拽发光声源节点，切换「赛博雨林」「深海脉冲」「玻璃八音盒」「轨道风铃」四大声场宇宙，调节谐波密度、混响空间与脉冲 BPM，并可一键定格导出你的专属声纹星图明信片。",
+      "entryPath": "/issues/2026-12-31/creations/02-glorb-soundworld/index.html",
+      "coverPath": "/issues/2026-12-31/creations/02-glorb-soundworld/cover.png",
+      "highlights": [
+        "Web Audio 纯代码多声道合成引擎",
+        "4 大程序化声景宇宙一键切换",
+        "支持触摸播种节点与导出声纹明信片"
+      ]
+    },
+    {
+      "id": "03-helium-whale-bot",
+      "fromRank": 3,
+      "title": "无桨悬浮氦气鲸鱼观察舱",
+      "archetype": "playable-toy",
+      "archetypeLabel": "交互玩具",
+      "pitch": "把 MIT 与东京实验室的无声氦气鲸鱼请进你的午后阳光客厅！调节氦气浮力配重、尾鳍扑动频率与室内微风涡流，用手指或光标轻点屏幕引导它游弋、吐出发光气泡环、触发柔光贴贴拥抱，还能随时拍下一张带浮力遥测数据的房间拍立得照片。",
+      "entryPath": "/issues/2026-12-31/creations/03-helium-whale-bot/index.html",
+      "coverPath": "/issues/2026-12-31/creations/03-helium-whale-bot/cover.png",
+      "highlights": [
+        "60/120Hz dt 归一化浮力与尾鳍物理",
+        "触屏引导互动、气泡环与呼噜声波",
+        "一键拍摄室内飞行拍立得纪念卡"
+      ]
+    }
+  ]
+}

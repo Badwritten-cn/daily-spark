@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Permit City · 市政审批局模拟器</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --paper: #fbf8f1;
+      --ink: #1b2432;
+      --muted: #5f6978;
+      --line: #d8cfc0;
+      --red: #c93b2b;
+      --green: #1e7a56;
+      --amber: #c47d1a;
+      --blue: #1f5c78;
+      --shadow: 0 10px 28px rgba(27, 36, 50, 0.09);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overflow-x: clip;
+      -webkit-text-size-adjust: 100%;
+    }
+    button, input, canvas {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .seal-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--red);
+      color: #fff;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      transform: rotate(-4deg);
+      border: 2px solid #962216;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      border: 1.5px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill-btn.primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .pill-btn:active { transform: scale(0.97); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 14px;
+      align-items: stretch;
+      flex: 1;
+    }
+    .panel {
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .canvas-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px dashed var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .canvas-head strong {
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .city-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 360px;
+      background: linear-gradient(180deg, #e7eef2 0%, #f4efe6 100%);
+    }
+    #cityCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .canvas-toast {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(27, 36, 50, 0.88);
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      pointer-events: none;
+      max-width: calc(100% - 24px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .desk {
+      padding: 14px;
+      gap: 12px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .metric {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 8px 10px;
+      min-width: 0;
+    }
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .metric-val {
+      font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: #ece5d8;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .docket-card {
+      position: relative;
+      background: #fff;
+      border: 1.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+    .docket-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      color: var(--muted);
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      background: #f0e8da;
+      color: var(--ink);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .docket-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+    .docket-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #364152;
+    }
+    .docket-clauses {
+      background: #faf6ed;
+      border-left: 3px solid var(--amber);
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #55472f;
+      border-radius: 0 8px 8px 0;
+    }
+    .stamp-overlay {
+      position: absolute;
+      right: 12px;
+      top: 14px;
+      padding: 4px 10px;
+      border: 2.5px solid var(--red);
+      color: var(--red);
+      font-weight: 900;
+      font-size: 13px;
+      border-radius: 6px;
+      transform: rotate(-10deg) scale(1.1);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      background: rgba(255, 255, 255, 0.88);
+    }
+    .stamp-overlay.show {
+      opacity: 1;
+      transform: rotate(-10deg) scale(1);
+    }
+
+    .stamp-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stamp-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: #fff;
+      transition: transform 0.12s ease;
+    }
+    .stamp-btn small {
+      font-weight: 500;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+    .stamp-btn:active { transform: scale(0.96); }
+    .btn-approve { background: var(--green); }
+    .btn-forms { background: var(--amber); }
+    .btn-reject { background: var(--red); }
+
+    .mayor-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .mayor-input {
+      flex: 1;
+      min-width: 150px;
+      font-size: 16px;
+      padding: 8px 11px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .policy-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .log-box {
+      background: #f5efe2;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #465060;
+      max-height: 82px;
+      overflow-y: auto;
+      line-height: 1.45;
+    }
+
+    /* Export Preview Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--paper);
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-card img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      display: block;
+    }
+    .modal-tip {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin: 0;
+    }
+    .modal-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-btns button, .modal-btns a {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+    }
+    .modal-btns .dl-btn {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    @media (max-width: 820px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .city-wrap {
+        min-height: 270px;
+        height: 36vh;
+      }
+      .stamp-btn { padding: 10px 4px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="seal-badge">批</div>
+        <div>
+          <h1>Permit City · 市政审批局模拟器</h1>
+          <p>灵感源自 Show HN「SimCity, but with Permits」— 盖章前先看三遍附件</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="pill-btn" id="btnSound" type="button">🔊 盖章音效: 关</button>
+        <button class="pill-btn" id="btnReset" type="button">🔄 换届重开</button>
+        <button class="pill-btn primary" id="btnExport" type="button">🏛️ 签发执政成绩单</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel">
+        <div class="canvas-head">
+          <strong>🏙️ 等距市政沙盘实况（点击地块查看批文状态）</strong>
+          <span id="cityStats">已处理 0 件 · 建筑 4 处</span>
+        </div>
+        <div class="city-wrap">
+          <canvas id="cityCanvas"></canvas>
+          <div class="canvas-toast" id="canvasToast">欢迎上任！城市正等待你的第一枚公章。</div>
+        </div>
+      </section>
+
+      <section class="panel desk">
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-top"><span>😊 市民快乐</span><span class="metric-val" id="valJoy">62%</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="barJoy" style="width:62%;background:#1e7a56;"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span>📑 繁文缛节</span><span class="metric-val" id="valTape">45%</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="barTape" style="width:45%;background:#c47d1a;"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span>💰 市财政</span><span class="metric-val" id="valBudget">¥540万</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="barBudget" style="width:54%;background:#1f5c78;"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-top"><span>🌪️ 城市混沌</span><span class="metric-val" id="valChaos">18%</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="barChaos" style="width:18%;background:#c93b2b;"></div></div>
+          </div>
+        </div>
+
+        <article class="docket-card">
+          <div class="stamp-overlay" id="stampOverlay">准予施工</div>
+          <div class="docket-meta">
+            <span class="tag" id="caseCode">NO.2026-001</span>
+            <span id="caseApplicant">申请人：街角居民老张</span>
+          </div>
+          <h2 class="docket-title" id="caseTitle">申请在人行道旁种一棵 3 米高银杏树</h2>
+          <p class="docket-desc" id="caseDesc">老张自费买好了树苗，希望为光秃秃的东街添一点秋色，承诺每周亲自浇水。</p>
+          <div class="docket-clauses" id="caseClause">
+            ⚖️ 审查提示：第 402 条规定，高度超 2.5 米植物需先提交《落叶飘移轨迹评估》及《邻里日照遮挡谅解备忘录》。
+          </div>
+        </article>
+
+        <div class="stamp-actions">
+          <button class="stamp-btn btn-approve" id="btnApprove" type="button">
+            ✅ 盖章准建
+            <small>立刻落地地块</small>
+          </button>
+          <button class="stamp-btn btn-forms" id="btnForms" type="button">
+            📑 补 7 份附件
+            <small>收印花税+拖延</small>
+          </button>
+          <button class="stamp-btn btn-reject" id="btnReject" type="button">
+            ❌ 就地驳回
+            <small>维持绝对秩序</small>
+          </button>
+        </div>
+
+        <div class="policy-toggle">
+          <span>🏛️ 附加条例：开启「加急窗口印花税」(每次补件财政 +¥30万)</span>
+          <input type="checkbox" id="chkStampTax" style="width:20px;height:20px;cursor:pointer;" />
+        </div>
+
+        <div class="mayor-row">
+          <label for="mayorName" style="font-size:13px;font-weight:700;">签发市长：</label>
+          <input id="mayorName" class="mayor-input" type="text" maxlength="16" value="值班审批官" placeholder="输入你的市政官署名" />
+        </div>
+
+        <div class="log-box" id="logBox">
+          [09:00] 市政审批大厅开门，今日首批奇葩报建申请已送达桌面。
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="exportModal">
+    <div class="modal-card">
+      <strong style="font-size:16px;">🏛️ 年度市政执政成绩单</strong>
+      <img id="exportImg" alt="Permit City Report Card" />
+      <p class="modal-tip">📱 手机 / 钉钉用户请长按上方图片保存到相册</p>
+      <div class="modal-btns">
+        <a id="dlLink" class="dl-btn" download="permit-city-report.png">⬇️ 下载图片</a>
+        <button id="btnCopySummary" type="button">📋 复制政绩摘要</button>
+        <button id="btnCloseModal" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    const CASES = [
+      {
+        code: 'NO.2026-001',
+        applicant: '东街居民老张',
+        title: '申请在人行道旁种一棵 3 米高银杏树',
+        desc: '老张自费买好树苗想添一点秋色，还写了保证书承诺每周亲自拎水桶浇水。',
+        clause: '⚖️ 条例 402-B：树高超 2.5 米须先缴《落叶清扫责任险》及 6 户邻居签字《日照阴影谅解书》。',
+        tileType: 'tree',
+        tileName: '银杏微绿地',
+        approve: { joy: +10, tape: -6, budget: -15, chaos: +4, msg: '银杏树种下了！市民拍照打卡，落叶处长出几张长椅。' },
+        forms:   { joy: -5, tape: +12, budget: +20, chaos: -2, msg: '老张拿着 7 份表格清单陷入沉思，树苗暂时寄养在阳台上。' },
+        reject:  { joy: -11, tape: +7, budget: +5, chaos: -6, msg: '人行道保持了令人安心的 100% 空旷水泥原貌。' }
+      },
+      {
+        code: 'NO.2026-002',
+        applicant: '胡同阿婆移动餐车',
+        title: '申请早高峰摆摊卖现炸葱油饼',
+        desc: '每天早上 7:00~9:00 在地铁出口旁出摊，香味半径可达 80 米，上班族呼声极高。',
+        clause: '⚖️ 条例 118-C：油烟排放按《小型餐饮临时许可证》审定，另需确认葱花是否触发周边过敏预案。',
+        tileType: 'stall',
+        tileName: '葱油饼摊位',
+        approve: { joy: +14, tape: -5, budget: +25, chaos: +9, msg: '地铁口飘满葱香！早八打工人幸福感爆棚，排起十米长队。' },
+        forms:   { joy: -6, tape: +11, budget: +15, chaos: -3, msg: '阿婆需先取得《面粉颗粒扩散听证会》排期，预计排到下季度。' },
+        reject:  { joy: -14, tape: +8, budget: -10, chaos: -5, msg: '秩序井然，只是早高峰通勤者们的眼神略显哀怨。' }
+      },
+      {
+        code: 'NO.2026-003',
+        applicant: '极客实验室小陈',
+        title: '申请在公寓屋顶停靠静音氦气鲸鱼',
+        desc: '小陈复刻了 MIT 无桨悬浮氦气鲸鱼，想让它在社区上空缓慢巡游做晚安灯塔。',
+        clause: '⚖️ 条例 909-X：现行低空管理法仅定义“无人机”，未覆盖“会摇尾巴的氦气充气哺乳动物”。',
+        tileType: 'whale',
+        tileName: '氦气鲸鱼塔',
+        approve: { joy: +12, tape: -8, budget: -20, chaos: +13, msg: '夜空多了一条发光的悬浮白鲸！全城小孩追着抬头挥手。' },
+        forms:   { joy: -4, tape: +14, budget: +25, chaos: +2, msg: '小陈被要求填写《非刚性飞行物尾巴摆动频率申报表》。' },
+        reject:  { joy: -9, tape: +6, budget: 0, chaos: -7, msg: '天空恢复纯净标准蓝，没有一丝奇思妙想打扰云层。' }
+      },
+      {
+        code: 'NO.2026-004',
+        applicant: '独立书店主理人',
+        title: '申请把门前生锈消防栓涂成克莱因蓝',
+        desc: '书店认为整条街灰扑扑太压抑，想用环保漆给街角消防栓穿上一件艺术外衣。',
+        clause: '⚖️ 条例 007-R：市政急救设施颜色必须保持消防红，改动需由消防、城管、色彩委员会三方联合盖章。',
+        tileType: 'studio',
+        tileName: '蓝门牌书屋',
+        approve: { joy: +9, tape: -7, budget: -10, chaos: +10, msg: '克莱因蓝角落意外成了周末约拍地标，书店营业额翻倍。' },
+        forms:   { joy: -3, tape: +10, budget: +10, chaos: -2, msg: '色卡样品已送审三部门，预计 45 个工作日后比对潘通色号。' },
+        reject:  { joy: -7, tape: +5, budget: 0, chaos: -6, msg: '消防栓保住了庄严的红，文艺青年们叹了口气。' }
+      },
+      {
+        code: 'NO.2026-005',
+        applicant: '深夜猫咖合伙人',
+        title: '申请把营业时间延到凌晨 3 点“撸猫疗愈”',
+        desc: '专为失眠程序员与夜班设计师提供呼噜声白噪音，配备隔音双层玻璃。',
+        clause: '⚖️ 条例 512-M：夜间营业许可须附《猫咪夜间踩奶分贝测试报告》与应急猫薄荷管控方案。',
+        tileType: 'cafe',
+        tileName: '24H 呼噜猫咖',
+        approve: { joy: +13, tape: -4, budget: +35, chaos: +8, msg: '凌晨两点霓虹亮起，窗边蹲着三只橘猫值夜班。' },
+        forms:   { joy: -5, tape: +12, budget: +20, chaos: -1, msg: '店主正在训练布偶猫按分贝仪标准轻声喵叫。' },
+        reject:  { joy: -10, tape: +7, budget: -15, chaos: -5, msg: '整条街十点准时熄灯，失眠的人继续盯着天花板数羊。' }
+      },
+      {
+        code: 'NO.2026-006',
+        applicant: '社区广场乐队',
+        title: '申请周六下午举办“禁止带手机”露天黑胶派对',
+        desc: '呼应“刻意加阻”文化潮流，入场交出手机锁进铁皮柜，只用黑胶唱片机播放音乐。',
+        clause: '⚖️ 条例 330-A：大型聚集活动必须配备应急电子扫码通道，无手机入场违背数字化市政考核。',
+        tileType: 'plaza',
+        tileName: '模拟黑胶广场',
+        approve: { joy: +15, tape: -9, budget: +15, chaos: +7, msg: '两百人在草坪上不刷手机聊了一下午，笑声盖过车流。' },
+        forms:   { joy: -6, tape: +13, budget: +15, chaos: 0, msg: '主办方正在起草《如何用纸质登记表代替二维码》说明函。' },
+        reject:  { joy: -12, tape: +9, budget: -5, chaos: -6, msg: '大家各自回家躺在沙发上继续刷短视频。' }
+      },
+      {
+        code: 'NO.2026-007',
+        applicant: '建筑系毕业生',
+        title: '申请在空地搭一座“观众可拆装的 4 万块木头迷宫”',
+        desc: '受柏林美术馆启发，让路过的市民每天随手搬动积木，重塑公共休息区形状。',
+        clause: '⚖️ 条例 661-S：临时构筑物每日结构变动超过 5% 即视为“未经审批的二次施工”。',
+        tileType: 'maze',
+        tileName: '活体木积木塔',
+        approve: { joy: +11, tape: -7, budget: -25, chaos: +14, msg: '每天下班经过广场形状都不一样！今天被人垒成了长颈鹿。' },
+        forms:   { joy: -4, tape: +11, budget: +15, chaos: -1, msg: '市民每挪动一块木头需提前 24 小时在系统备案坐标。' },
+        reject:  { joy: -8, tape: +6, budget: +5, chaos: -8, msg: '空地继续围上蓝色铁皮挡板，安全且毫无惊喜。' }
+      },
+      {
+        code: 'NO.2026-008',
+        applicant: '环保实验团队',
+        title: '申请在公园草坪埋 50 条纯棉白内裤测土壤健康',
+        desc: '复刻搞笑诺贝尔奖经典公民科学法，60 天后挖出来看降解程度向市民科普微生物生态。',
+        clause: '⚖️ 条例 204-E：公园绿地严禁掩埋未列入《市政景观植物名录》的贴身纺织品。',
+        tileType: 'garden',
+        tileName: '土壤科普试验田',
+        approve: { joy: +9, tape: -5, budget: +10, chaos: +11, msg: '小学生围着插小旗子的草坪热烈讨论，全城最受欢迎的自然课！' },
+        forms:   { joy: -3, tape: +10, budget: +15, chaos: +1, msg: '实验组被要求补充《纯棉织物埋土后视觉观感影响评估》。' },
+        reject:  { joy: -6, tape: +5, budget: 0, chaos: -4, msg: '草坪维持了高尔夫球场般的整洁，土壤情况未知。' }
+      }
+    ];
+
+    const TILE_COLORS = {
+      empty: '#e3dac8',
+      hall: '#d66853',
+      house: '#5c8ead',
+      park: '#6da36c',
+      tree: '#5a9e58',
+      stall: '#e29538',
+      whale: '#4a8eb2',
+      studio: '#335c9c',
+      cafe: '#c76b7b',
+      plaza: '#8a73b5',
+      maze: '#b88b4a',
+      garden: '#4fa175'
+    };
+
+    const state = {
+      joy: 62,
+      tape: 45,
+      budget: 540,
+      chaos: 18,
+      handled: 0,
+      approved: 0,
+      forms: 0,
+      rejected: 0,
+      caseIndex: 0,
+      grid: [],
+      selectedTile: null,
+      particles: [],
+      clouds: [
+        { x: 0.15, y: 0.16, s: 1.0, v: 0.015 },
+        { x: 0.62, y: 0.12, s: 0.78, v: 0.011 },
+        { x: 0.85, y: 0.24, s: 0.62, v: 0.018 }
+      ],
+      soundOn: false,
+      audioCtx: null,
+      stampTimer: null
+    };
+
+    function initGrid() {
+      state.grid = [];
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          let type = 'empty', name = '待审批空地', height = 0.2;
+          if (r === 2 && c === 2) { type = 'hall'; name = '市政审批总局'; height = 1.45; }
+          else if ((r === 2 && c === 3) || (r === 3 && c === 2)) { type = 'house'; name = '既有居民楼'; height = 0.9; }
+          else if (r === 1 && c === 3) { type = 'park'; name = '老街口袋公园'; height = 0.45; }
+          state.grid.push({ r, c, type, name, height, bob: Math.random() * 6.28, pop: 1 });
+        }
+      }
+    }
+
+    initGrid();
+
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    function unlockAudio() {
+      if (!state.soundOn) return;
+      try {
+        if (!state.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) state.audioCtx = new AC();
+        }
+        if (state.audioCtx && state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().catch(() => {});
+        }
+      } catch {}
+    }
+
+    function playStampSound(kind) {
+      if (!state.soundOn) return;
+      unlockAudio();
+      if (!state.audioCtx) return;
+      try {
+        const now = state.audioCtx.currentTime;
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = kind === 'approve' ? 'triangle' : kind === 'forms' ? 'sine' : 'sawtooth';
+        osc.frequency.setValueAtTime(kind === 'approve' ? 180 : kind === 'forms' ? 320 : 110, now);
+        osc.frequency.exponentialRampToValueAtTime(kind === 'approve' ? 68 : 75, now + 0.14);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } catch {}
+    }
+
+    const els = {
+      canvas: document.getElementById('cityCanvas'),
+      toast: document.getElementById('canvasToast'),
+      stats: document.getElementById('cityStats'),
+      valJoy: document.getElementById('valJoy'),
+      barJoy: document.getElementById('barJoy'),
+      valTape: document.getElementById('valTape'),
+      barTape: document.getElementById('barTape'),
+      valBudget: document.getElementById('valBudget'),
+      barBudget: document.getElementById('barBudget'),
+      valChaos: document.getElementById('valChaos'),
+      barChaos: document.getElementById('barChaos'),
+      caseCode: document.getElementById('caseCode'),
+      caseApplicant: document.getElementById('caseApplicant'),
+      caseTitle: document.getElementById('caseTitle'),
+      caseDesc: document.getElementById('caseDesc'),
+      caseClause: document.getElementById('caseClause'),
+      stampOverlay: document.getElementById('stampOverlay'),
+      logBox: document.getElementById('logBox'),
+      mayorName: document.getElementById('mayorName'),
+      chkTax: document.getElementById('chkStampTax'),
+      exportModal: document.getElementById('exportModal'),
+      exportImg: document.getElementById('exportImg'),
+      dlLink: document.getElementById('dlLink')
+    };
+
+    function currentCase() {
+      const idx = state.caseIndex % CASES.length;
+      const base = CASES[idx];
+      const round = Math.floor(state.caseIndex / CASES.length) + 1;
+      return round === 1 ? base : { ...base, code: `NO.2026-${String(state.caseIndex + 1).padStart(3, '0')}` };
+    }
+
+    function renderUI() {
+      els.valJoy.textContent = `${state.joy}%`;
+      els.barJoy.style.width = `${state.joy}%`;
+      els.valTape.textContent = `${state.tape}%`;
+      els.barTape.style.width = `${state.tape}%`;
+      els.valBudget.textContent = `¥${state.budget}万`;
+      els.barBudget.style.width = `${clamp(state.budget / 10, 0, 100)}%`;
+      els.valChaos.textContent = `${state.chaos}%`;
+      els.barChaos.style.width = `${state.chaos}%`;
+
+      const built = state.grid.filter(t => t.type !== 'empty').length;
+      els.stats.textContent = `已审 ${state.handled} 件 · 建成 ${built}/36 地块`;
+
+      const item = currentCase();
+      els.caseCode.textContent = item.code;
+      els.caseApplicant.textContent = `申请人：${item.applicant}`;
+      els.caseTitle.textContent = item.title;
+      els.caseDesc.textContent = item.desc;
+      els.caseClause.textContent = item.clause;
+    }
+
+    function appendLog(text) {
+      const line = document.createElement('div');
+      const hh = String(9 + Math.floor(state.handled / 2)).padStart(2, '0');
+      const mm = state.handled % 2 === 0 ? '15' : '45';
+      line.textContent = `[${hh}:${mm}] ${text}`;
+      els.logBox.prepend(line);
+    }
+
+    function showStamp(label, color) {
+      els.stampOverlay.textContent = label;
+      els.stampOverlay.style.color = color;
+      els.stampOverlay.style.borderColor = color;
+      els.stampOverlay.classList.add('show');
+      clearTimeout(state.stampTimer);
+      state.stampTimer = setTimeout(() => {
+        els.stampOverlay.classList.remove('show');
+      }, 650);
+    }
+
+    function decide(action) {
+      const item = currentCase();
+      const delta = item[action];
+      state.joy = clamp(state.joy + delta.joy, 0, 100);
+      state.tape = clamp(state.tape + delta.tape, 0, 100);
+      const bonusTax = (action === 'forms' && els.chkStampTax.checked) ? 30 : 0;
+      state.budget = clamp(state.budget + delta.budget + bonusTax, 0, 999);
+      state.chaos = clamp(state.chaos + delta.chaos, 0, 100);
+      state.handled++;
+
+      if (action === 'approve') {
+        state.approved++;
+        showStamp('准予施工', '#1e7a56');
+        playStampSound('approve');
+        const empties = state.grid.filter(t => t.type === 'empty');
+        if (empties.length > 0) {
+          const target = empties[Math.floor(Math.random() * empties.length)];
+          target.type = item.tileType;
+          target.name = item.tileName;
+          target.height = 0.75 + Math.random() * 0.65;
+          target.pop = 0.05;
+          state.selectedTile = target;
+          spawnBurst(target.r, target.c, TILE_COLORS[target.type] || '#1e7a56');
+        }
+      } else if (action === 'forms') {
+        state.forms++;
+        showStamp('退回补件×7', '#c47d1a');
+        playStampSound('forms');
+      } else {
+        state.rejected++;
+        showStamp('就地驳回', '#c93b2b');
+        playStampSound('reject');
+      }
+
+      els.toast.textContent = delta.msg + (bonusTax ? '（印花税 +¥30万）' : '');
+      appendLog(`${item.code} → ${delta.msg}`);
+      state.caseIndex++;
+      renderUI();
+    }
+
+    function spawnBurst(r, c, color) {
+      for (let i = 0; i < 14; i++) {
+        state.particles.push({
+          r, c,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: -0.9 - Math.random() * 1.4,
+          life: 1,
+          color
+        });
+      }
+    }
+
+    // Isometric Canvas Engine
+    const ctx = els.canvas.getContext('2d');
+    let cw = 600, ch = 420, dpr = 1;
+
+    function resizeCanvas() {
+      const rect = els.canvas.parentElement.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      cw = Math.max(280, Math.floor(rect.width));
+      ch = Math.max(240, Math.floor(rect.height));
+      els.canvas.width = Math.floor(cw * dpr);
+      els.canvas.height = Math.floor(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    if (window.ResizeObserver) {
+      new ResizeObserver(resizeCanvas).observe(els.canvas.parentElement);
+    } else {
+      window.addEventListener('resize', resizeCanvas);
+    }
+    resizeCanvas();
+
+    function isoProject(r, c) {
+      const tileW = Math.min(cw * 0.135, ch * 0.21, 78);
+      const tileH = tileW * 0.52;
+      const originX = cw * 0.5;
+      const originY = ch * 0.34;
+      const x = originX + (c - r) * (tileW * 0.5);
+      const y = originY + (c + r) * (tileH * 0.5);
+      return { x, y, tileW, tileH };
+    }
+
+    function shade(hex, amt) {
+      const num = parseInt(hex.slice(1), 16);
+      const r = clamp(((num >> 16) & 255) + amt, 0, 255);
+      const g = clamp(((num >> 8) & 255) + amt, 0, 255);
+      const b = clamp((num & 255) + amt, 0, 255);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function drawIsoTile(tile, tNow) {
+      const { x, y, tileW, tileH } = isoProject(tile.r, tile.c);
+      const baseColor = TILE_COLORS[tile.type] || '#dfd5c3';
+      const isSel = state.selectedTile === tile;
+      const hw = tileW * 0.5;
+      const hh = tileH * 0.5;
+
+      // Ground diamond
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + hw, y + hh);
+      ctx.lineTo(x, y + tileH);
+      ctx.lineTo(x - hw, y + hh);
+      ctx.closePath();
+      ctx.fillStyle = tile.type === 'empty' ? '#e7dfd0' : '#d5ccb9';
+      ctx.fill();
+      ctx.strokeStyle = isSel ? '#c93b2b' : 'rgba(27,36,50,0.14)';
+      ctx.lineWidth = isSel ? 2 : 1;
+      ctx.stroke();
+
+      if (tile.type === 'empty') return;
+
+      const scalePop = tile.pop;
+      const bh = tileW * 0.62 * tile.height * scalePop;
+      const floatOff = tile.type === 'whale' ? Math.sin(tNow * 2.2 + tile.bob) * 8 : 0;
+
+      // Draw building block / feature
+      const topY = y - bh + floatOff;
+      const bhw = hw * 0.72;
+      const bhh = hh * 0.72;
+      const centerY = y + hh + floatOff;
+
+      // Left face
+      ctx.beginPath();
+      ctx.moveTo(x - bhw, centerY);
+      ctx.lineTo(x, centerY + bhh);
+      ctx.lineTo(x, topY + bhh + hh * 0.25);
+      ctx.lineTo(x - bhw, topY + hh * 0.25);
+      ctx.closePath();
+      ctx.fillStyle = shade(baseColor, -22);
+      ctx.fill();
+
+      // Right face
+      ctx.beginPath();
+      ctx.moveTo(x + bhw, centerY);
+      ctx.lineTo(x, centerY + bhh);
+      ctx.lineTo(x, topY + bhh + hh * 0.25);
+      ctx.lineTo(x + bhw, topY + hh * 0.25);
+      ctx.closePath();
+      ctx.fillStyle = shade(baseColor, -42);
+      ctx.fill();
+
+      // Top diamond
+      ctx.beginPath();
+      ctx.moveTo(x, topY - bhh + hh * 0.25);
+      ctx.lineTo(x + bhw, topY + hh * 0.25);
+      ctx.lineTo(x, topY + bhh + hh * 0.25);
+      ctx.lineTo(x - bhw, topY + hh * 0.25);
+      ctx.closePath();
+      ctx.fillStyle = shade(baseColor, 18);
+      ctx.fill();
+
+      // Special ornaments
+      if (tile.type === 'hall') {
+        ctx.fillStyle = '#fff5d6';
+        ctx.beginPath();
+        ctx.arc(x, topY + 2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tile.type === 'whale') {
+        ctx.fillStyle = '#ffffff';
+        drawRoundedRect(ctx, x - 11, topY - 12, 22, 10, 5);
+        ctx.fill();
+      } else if (tile.type === 'tree' || tile.type === 'park') {
+        ctx.fillStyle = '#3f7d43';
+        ctx.beginPath();
+        ctx.arc(x, topY - 2, bhw * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const tSec = now / 1000;
+
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Subtle blueprint grid backdrop
+      ctx.strokeStyle = 'rgba(31, 92, 120, 0.06)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < cw; gx += 28) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, ch); ctx.stroke();
+      }
+      for (let gy = 0; gy < ch; gy += 28) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(cw, gy); ctx.stroke();
+      }
+
+      // Drifting clouds
+      for (const cl of state.clouds) {
+        cl.x += cl.v * dt;
+        if (cl.x > 1.15) cl.x = -0.15;
+        const cx = cl.x * cw;
+        const cy = cl.y * ch;
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        drawRoundedRect(ctx, cx - 26 * cl.s, cy - 8 * cl.s, 52 * cl.s, 16 * cl.s, 8 * cl.s);
+        ctx.fill();
+      }
+
+      // Update tile pop-ins & render back-to-front
+      const sorted = [...state.grid].sort((a, b) => (a.r + a.c) - (b.r + b.c));
+      for (const tile of sorted) {
+        if (tile.pop < 1) {
+          tile.pop = Math.min(1, tile.pop + dt * 3.8);
+        }
+        drawIsoTile(tile, tSec);
+      }
+
+      // Burst particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.life -= dt * 1.6;
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+        const pos = isoProject(p.r, p.c);
+        const px = pos.x + p.vx * (1 - p.life) * 34;
+        const py = pos.y + p.vy * (1 - p.life) * 34;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    els.canvas.addEventListener('pointerdown', (e) => {
+      const rect = els.canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      let best = null, bestDist = 45;
+      for (const tile of state.grid) {
+        const p = isoProject(tile.r, tile.c);
+        const d = Math.hypot(px - p.x, py - (p.y + p.tileH * 0.5));
+        if (d < bestDist) { bestDist = d; best = tile; }
+      }
+      if (best) {
+        state.selectedTile = best;
+        els.toast.textContent = `地块 (${best.r + 1},${best.c + 1})：${best.name}`;
+      }
+    });
+
+    document.getElementById('btnApprove').addEventListener('click', () => decide('approve'));
+    document.getElementById('btnForms').addEventListener('click', () => decide('forms'));
+    document.getElementById('btnReject').addEventListener('click', () => decide('reject'));
+
+    document.getElementById('btnSound').addEventListener('click', (e) => {
+      state.soundOn = !state.soundOn;
+      e.currentTarget.textContent = state.soundOn ? '🔊 盖章音效: 开' : '🔊 盖章音效: 关';
+      if (state.soundOn) playStampSound('approve');
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.joy = 62; state.tape = 45; state.budget = 540; state.chaos = 18;
+      state.handled = 0; state.approved = 0; state.forms = 0; state.rejected = 0;
+      state.caseIndex = 0; state.selectedTile = null;
+      initGrid();
+      els.logBox.innerHTML = '<div>[09:00] 新一届市政审批官走马上任，桌上的待签公文已码放整齐。</div>';
+      els.toast.textContent = '新任期开启！请审阅第一份市政报建申请。';
+      renderUI();
+    });
+
+    function buildVerdict() {
+      if (state.tape >= 75) return '「纸张王国缔造者」';
+      if (state.chaos >= 65) return '「野蛮生长幻想家」';
+      if (state.joy >= 78) return '「全城宠爱大好人」';
+      if (state.budget >= 700) return '「印花税精算大师」';
+      return '「稳健平衡执政官」';
+    }
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const card = document.createElement('canvas');
+      card.width = 760;
+      card.height = 560;
+      const c = card.getContext('2d');
+
+      c.fillStyle = '#fbf8f1';
+      c.fillRect(0, 0, card.width, card.height);
+      c.strokeStyle = '#1b2432';
+      c.lineWidth = 4;
+      drawRoundedRect(c, 18, 18, card.width - 36, card.height - 36, 16);
+      c.stroke();
+
+      c.fillStyle = '#1b2432';
+      c.font = 'bold 26px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      c.fillText('PERMIT CITY · 市政执政考评单', 42, 68);
+
+      c.fillStyle = '#5f6978';
+      c.font = '16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const mayor = (els.mayorName.value || '值班审批官').trim();
+      c.fillText(`签发官：${mayor}    称号：${buildVerdict()}`, 42, 98);
+
+      // Embed snapshot of city canvas
+      c.drawImage(els.canvas, 42, 120, 420, 290);
+      c.strokeStyle = '#d8cfc0';
+      c.lineWidth = 2;
+      c.strokeRect(42, 120, 420, 290);
+
+      // Right column stats
+      const sx = 486;
+      const rows = [
+        ['😊 市民快乐', `${state.joy}%`],
+        ['📑 繁文缛节', `${state.tape}%`],
+        ['💰 市政财政', `¥${state.budget}万`],
+        ['🌪️ 城市混沌', `${state.chaos}%`],
+        ['✅ 准予施工', `${state.approved} 件`],
+        ['📑 补交附件', `${state.forms} 件`],
+        ['❌ 就地驳回', `${state.rejected} 件`]
+      ];
+      rows.forEach(([k, v], i) => {
+        const y = 148 + i * 38;
+        c.fillStyle = '#5f6978';
+        c.font = '16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        c.fillText(k, sx, y);
+        c.fillStyle = '#1b2432';
+        c.font = 'bold 18px "SF Mono", ui-monospace, monospace';
+        c.fillText(v, sx + 140, y);
+      });
+
+      // Red seal
+      c.save();
+      c.translate(610, 465);
+      c.rotate(-0.14);
+      c.strokeStyle = '#c93b2b';
+      c.lineWidth = 4;
+      drawRoundedRect(c, -95, -28, 190, 56, 8);
+      c.stroke();
+      c.fillStyle = '#c93b2b';
+      c.font = 'bold 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      c.textAlign = 'center';
+      c.fillText('市政总局核准', 0, 8);
+      c.restore();
+
+      c.fillStyle = '#5f6978';
+      c.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      c.fillText('Daily Spark · 2026-12-31 · Permit City Sandbox', 42, 515);
+
+      const url = card.toDataURL('image/png');
+      els.exportImg.src = url;
+      els.dlLink.href = url;
+      els.exportModal.classList.add('open');
+    });
+
+    document.getElementById('btnCopySummary').addEventListener('click', async () => {
+      const mayor = (els.mayorName.value || '值班审批官').trim();
+      const summary = `🏛️ Permit City 市政执政成绩单\n签发官：${mayor}（${buildVerdict()}）\n已审案件：${state.handled} 件（准建 ${state.approved} / 补件 ${state.forms} / 驳回 ${state.rejected}）\n市民快乐 ${state.joy}%｜繁文缛节 ${state.tape}%｜市财政 ¥${state.budget}万｜混沌度 ${state.chaos}%`;
+      try {
+        await navigator.clipboard.writeText(summary);
+        els.toast.textContent = '✅ 政绩摘要已复制到剪贴板！';
+      } catch {
+        els.toast.textContent = '请手动长按上方成绩单图片保存。';
+      }
+    });
+
+    document.getElementById('btnCloseModal').addEventListener('click', () => {
+      els.exportModal.classList.remove('open');
+    });
+    els.exportModal.addEventListener('click', (e) => {
+      if (e.target === els.exportModal) els.exportModal.classList.remove('open');
+    });
+
+    renderUI();
+  </script>
+</body>
+</html>

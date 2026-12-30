@@ -15,16 +15,22 @@
       --dna: #62d8ff;
       --warn: #ff6b57;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      overflow-x: clip;
+      -webkit-text-size-adjust: 100%;
+    }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
       background: radial-gradient(circle at 30% 10%, #10262b 0%, var(--bg) 70%);
       color: var(--ink);
       min-height: 100vh;
-      padding: 16px;
+      min-height: 100dvh;
+      padding: 14px 12px calc(24px + env(safe-area-inset-bottom, 0px));
       display: flex;
       justify-content: center;
     }
+    button { touch-action: manipulation; }
     .lab {
       width: 100%;
       max-width: 1080px;
@@ -32,8 +38,9 @@
       grid-template-columns: 1.3fr 0.7fr;
       gap: 16px;
     }
+    .lab > * { min-width: 0; }
     @media (max-width: 840px) {
-      .lab { grid-template-columns: 1fr; }
+      .lab { grid-template-columns: 1fr; gap: 12px; }
     }
     .card {
       background: var(--panel);
@@ -68,7 +75,28 @@
       flex: 1;
       min-height: 480px;
       cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
       background: radial-gradient(circle at center, #0e2429 0%, #061013 78%);
+    }
+    @media (max-width: 840px) {
+      .dish-wrap {
+        min-height: 310px;
+        height: 48vh;
+        height: 48dvh;
+        max-height: 420px;
+      }
+      .overlay-hud {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 7px;
+        font-size: 10px;
+      }
     }
     canvas#dish {
       width: 100%;
@@ -141,6 +169,7 @@
     }
     input[type="range"] {
       width: 100%;
+      min-height: 34px;
       accent-color: var(--bio);
       cursor: pointer;
     }
@@ -262,21 +291,34 @@
     const tempSlider = document.getElementById('tempSlider');
 
     let W = 640, H = 455;
+    let chartW = 320, chartH = 110;
     let cells = [];
     let nutrients = [];
     let bursts = [];
     let history = [];
     let divisions = 0;
     let frame = 0;
+    let lastTs = performance.now();
+    let hudAccumulator = 0;
 
     function resize() {
       const r = dishWrap.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = Math.max(320, r.width);
-      H = Math.max(320, r.height);
+      W = Math.max(280, r.width);
+      H = Math.max(280, r.height);
       dish.width = Math.floor(W * dpr);
       dish.height = Math.floor(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cr = chart.getBoundingClientRect();
+      if (cr.width > 0 && cr.height > 0) {
+        chartW = cr.width;
+        chartH = cr.height;
+        chart.width = Math.floor(chartW * dpr);
+        chart.height = Math.floor(chartH * dpr);
+        cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawChart();
+      }
     }
 
     function spawnCell(x, y, r = 16, gen = 1, hue = 152) {
@@ -331,8 +373,11 @@
       document.getElementById('tempVal').textContent = tempSlider.value + '°C';
     }
 
-    function step() {
+    function step(ts = performance.now()) {
+      const dt = Math.min(2.5, Math.max(0.25, (ts - lastTs) / 16.667));
+      lastTs = ts;
       frame++;
+      hudAccumulator += dt;
       const nutRate = Number(nutSlider.value) / 100;
       const repRate = Number(repSlider.value) / 100;
       const fluidity = Number(fluidSlider.value) / 100;
@@ -345,7 +390,7 @@
 
       const cx = W / 2, cy = H / 2;
       const dishR = Math.min(W, H) * 0.45;
-      const speedMult = 0.55 + (temp / 37) * 0.9;
+      const speedMult = (0.55 + (temp / 37) * 0.9) * dt;
 
       // Move nutrients
       for (const n of nutrients) {
@@ -354,21 +399,22 @@
         const dx = n.x - cx, dy = n.y - cy;
         const d = Math.hypot(dx, dy);
         if (d > dishR - 10) {
-          n.vx -= (dx / d) * 0.12;
-          n.vy -= (dy / d) * 0.12;
+          n.vx -= (dx / d) * 0.12 * dt;
+          n.vy -= (dy / d) * 0.12 * dt;
         }
       }
 
       const newCells = [];
       for (let i = cells.length - 1; i >= 0; i--) {
         const c = cells[i];
-        c.wobble += 0.05 + fluidity * 0.05;
+        c.wobble += (0.05 + fluidity * 0.05) * dt;
         c.vx += (Math.random() - 0.5) * 0.08 * speedMult;
         c.vy += (Math.random() - 0.5) * 0.08 * speedMult;
-        c.vx *= 0.96;
-        c.vy *= 0.96;
-        c.x += c.vx;
-        c.y += c.vy;
+        const damp = Math.pow(0.96, dt);
+        c.vx *= damp;
+        c.vy *= damp;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
 
         // Keep inside circular petri dish
         const dx = c.x - cx, dy = c.y - cy;
@@ -393,9 +439,9 @@
 
         // Metabolic burn & DNA replication
         const heatStress = temp > 47 ? (temp - 47) * 0.12 : 0;
-        c.energy -= 0.045 + heatStress * 0.25;
+        c.energy -= (0.045 + heatStress * 0.25) * dt;
         if (c.energy > 28 && temp >= 18 && temp <= 46) {
-          c.dna = Math.min(1, c.dna + 0.0045 * repRate);
+          c.dna = Math.min(1, c.dna + 0.0045 * repRate * dt);
         }
 
         // Soft repulsion between cells
@@ -405,7 +451,7 @@
           const d = Math.hypot(ddx, ddy) || 0.01;
           const minD = c.r + o.r + 2;
           if (d < minD) {
-            const push = (minD - d) * 0.04;
+            const push = (minD - d) * 0.04 * dt;
             c.vx += (ddx / d) * push;
             c.vy += (ddy / d) * push;
             o.vx -= (ddx / d) * push;
@@ -415,7 +461,7 @@
 
         // Cytokinesis (cell division)
         if (c.r >= 26 && c.dna >= 0.96 && cells.length + newCells.length < 44) {
-          c.dividing += 0.05 + fluidity * 0.05;
+          c.dividing += (0.05 + fluidity * 0.05) * dt;
           if (c.dividing >= 1) {
             const ang = Math.random() * Math.PI * 2;
             const childR = Math.max(13, c.r * 0.66);
@@ -432,7 +478,7 @@
         }
 
         // Thermal lysis / starvation
-        if (c.energy <= 0 || (temp > 52 && Math.random() < 0.015)) {
+        if (c.energy <= 0 || (temp > 52 && Math.random() < 0.015 * dt)) {
           bursts.push({ x: c.x, y: c.y, r: c.r, alpha: 0.95, color: '#ff6b57' });
           spawnNutrients(4, c.x, c.y);
           cells.splice(i, 1);
@@ -462,8 +508,8 @@
       // Draw bursts
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i];
-        b.r += 1.6;
-        b.alpha -= 0.035;
+        b.r += 1.6 * dt;
+        b.alpha -= 0.035 * dt;
         if (b.alpha <= 0) { bursts.splice(i, 1); continue; }
         ctx.strokeStyle = b.color;
         ctx.globalAlpha = b.alpha;
@@ -520,8 +566,9 @@
         ctx.restore();
       }
 
-      // HUD + Chart update
-      if (frame % 15 === 0) {
+      // HUD + Chart update (~every 250ms regardless of refresh rate)
+      if (hudAccumulator >= 15) {
+        hudAccumulator = 0;
         document.getElementById('cellCount').textContent = String(cells.length);
         document.getElementById('divCount').textContent = String(divisions);
         document.getElementById('nutCount').textContent = String(nutrients.length);
@@ -552,7 +599,7 @@
     }
 
     function drawChart() {
-      const cw = chart.width, ch = chart.height;
+      const cw = chartW, ch = chartH;
       cCtx.clearRect(0, 0, cw, ch);
       cCtx.strokeStyle = 'rgba(132,177,184,0.16)';
       cCtx.lineWidth = 1;
@@ -573,11 +620,12 @@
       cCtx.stroke();
     }
 
-    dishWrap.addEventListener('click', (e) => {
+    const dropAtEvent = (e) => {
       const r = dishWrap.getBoundingClientRect();
       spawnNutrients(14, e.clientX - r.left, e.clientY - r.top);
       bursts.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 6, alpha: 0.85, color: '#c9f04b' });
-    });
+    };
+    dishWrap.addEventListener('pointerdown', dropAtEvent);
 
     document.getElementById('feedBtn').addEventListener('click', () => {
       spawnNutrients(24);
@@ -600,11 +648,16 @@
 
     [nutSlider, repSlider, fluidSlider, tempSlider].forEach((s) => s.addEventListener('input', updateLabels));
     window.addEventListener('resize', resize);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(resize);
+      ro.observe(dishWrap);
+      ro.observe(chart);
+    }
 
     resize();
     updateLabels();
     resetLab();
-    step();
+    requestAnimationFrame(step);
   </script>
 </body>
 </html>
