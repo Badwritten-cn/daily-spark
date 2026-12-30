@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全球远程敲木头祈福站 · Knock On Wood</title>
+  <style>
+    :root {
+      --bg: #f6efe4;
+      --card: #fffdf8;
+      --ink: #1e1915;
+      --muted: #6c5f53;
+      --accent: #d94e28;
+      --forest: #24573b;
+      --gold: #d99b26;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: radial-gradient(circle at 20% 0%, #fffaf0 0%, var(--bg) 65%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 14px 28px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 1040px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 5px 5px 0 var(--ink);
+      overflow: hidden;
+    }
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 2px solid var(--ink);
+      background: #fff7ea;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: #d7f2c2;
+      color: #163d24;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #26a65b;
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.45; }
+    }
+    .stage-canvas-wrap {
+      position: relative;
+      height: 410px;
+      cursor: pointer;
+      user-select: none;
+      background: linear-gradient(180deg, #dcecd7 0%, #f1e6d2 70%, #d4be9d 100%);
+      overflow: hidden;
+    }
+    canvas#treeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .knock-hint {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(30, 25, 21, 0.88);
+      color: #fffdf8;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .progress-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-top: 2px solid var(--ink);
+      background: #fffdf8;
+      gap: 12px;
+    }
+    .dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .knock-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 900;
+      background: #f3ece1;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .knock-dot.hit {
+      background: var(--accent);
+      color: #fff;
+      transform: scale(1.12);
+    }
+    .knock-btn {
+      border: 2px solid var(--ink);
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 10px 22px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.1s;
+    }
+    .knock-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .ctrl-box { padding: 18px; }
+    .ctrl-title { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+    .tree-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .tree-btn {
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 2px solid var(--ink);
+      background: #faf5ec;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tree-btn.active {
+      background: #1e1915;
+      color: #fffdf8;
+      box-shadow: 3px 3px 0 var(--accent);
+    }
+    .tree-btn strong { display: block; font-size: 13px; }
+    .tree-btn span { font-size: 11px; opacity: 0.78; }
+    .flag-input {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--ink);
+      background: #fff;
+      font-size: 14px;
+      color: var(--ink);
+      outline: none;
+    }
+    .flag-input:focus { border-color: var(--accent); }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: #fff7ea;
+      cursor: pointer;
+    }
+    .chip:hover { background: #ffe4b5; }
+
+    .talisman {
+      padding: 18px;
+      background: repeating-linear-gradient(0deg, #fffdf8, #fffdf8 24px, #f7f1e6 25px);
+    }
+    .talisman-card {
+      border: 2px dashed var(--ink);
+      border-radius: 14px;
+      padding: 16px;
+      background: #fffef9;
+      position: relative;
+    }
+    .stamp {
+      position: absolute;
+      right: 14px;
+      top: 12px;
+      border: 2.5px solid #c9331e;
+      color: #c9331e;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 6px;
+      transform: rotate(9deg);
+      opacity: 0.3;
+      transition: all 0.25s;
+    }
+    .stamp.verified { opacity: 1; transform: rotate(-6deg) scale(1.06); }
+    .talisman-meta { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+    .talisman-flag { font-size: 16px; font-weight: 900; margin: 10px 0 8px; line-height: 1.45; min-height: 44px; }
+    .talisman-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .sub-btn {
+      flex: 1;
+      border: 2px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .sub-btn.primary { background: var(--forest); color: #fff; }
+    .sub-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .stats-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Interactive Tree Stage -->
+    <div class="panel">
+      <div class="stage-header">
+        <div>
+          <strong style="font-size:17px;">🪵 全球远程敲木头祈福站</strong>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">灵感源自 Designboom · Knock On Wood 树干联网机械锤</div>
+        </div>
+        <span class="badge"><span class="live-dot"></span><span id="treeStatus">京都千年杉 · 在线</span></span>
+      </div>
+
+      <div class="stage-canvas-wrap" id="stageWrap" title="点击树干或按空格敲木头">
+        <canvas id="treeCanvas"></canvas>
+        <div class="knock-hint" id="knockHint">点击树干 / 按空格键 · 驱动机械锤连敲 3 下木头</div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="dots">
+          <div class="knock-dot" id="dot1">1</div>
+          <div class="knock-dot" id="dot2">2</div>
+          <div class="knock-dot" id="dot3">3</div>
+          <span id="knockLabel" style="font-size:13px;font-weight:700;color:var(--muted);margin-left:4px;">还差 3 声笃笃</span>
+        </div>
+        <button class="knock-btn" id="knockBtn" type="button">🔨 远程敲一下</button>
+      </div>
+    </div>
+
+    <!-- Right Control & Talisman -->
+    <div class="right-col">
+      <div class="panel ctrl-box">
+        <div class="ctrl-title">1. 选择全球连接古树（不同木质物理合成音色）</div>
+        <div class="tree-grid" id="treeGrid"></div>
+
+        <div class="ctrl-title" style="margin-top:16px;">2. 写下你刚立下的 Flag 或想护佑的小事</div>
+        <input
+          id="flagInput"
+          class="flag-input"
+          type="text"
+          maxlength="42"
+          value="今天上线的版本一次通过，绝不半夜回滚！"
+          placeholder="例如：明天面试一定发挥超常..."
+        />
+        <div class="chips" id="presetChips"></div>
+      </div>
+
+      <div class="panel talisman">
+        <div class="ctrl-title">3. 防立 Flag 远程敲木护身符</div>
+        <div class="talisman-card">
+          <div class="stamp" id="stampBadge">未敲满 3 下</div>
+          <div class="talisman-meta" id="talismanMeta">TREE: KYOTO CEDAR · 35.01°N 135.76°E</div>
+          <div class="talisman-flag" id="talismanFlag">「今天上线的版本一次通过，绝不半夜回滚！」</div>
+          <div class="talisman-meta" id="talismanFooter">敲击共振频率: -- Hz · 声学祈福状态: 待命</div>
+          <div class="talisman-actions">
+            <button class="sub-btn" id="resetBtn" type="button">重立一个 Flag</button>
+            <button class="sub-btn primary" id="saveCardBtn" type="button" disabled>保存护身符 PNG</button>
+          </div>
+        </div>
+        <div class="stats-row">
+          <span>今日已敲击: <strong id="localCount">0</strong> 次</span>
+          <span>全球模拟连线: <strong id="globalCount">14,829</strong> 次</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TREES = [
+      {
+        id: 'cedar',
+        name: '京都千年杉',
+        loc: '35.01°N 135.76°E',
+        toneDesc: '浑厚空灵 · 寺院钟木感',
+        freq: 235,
+        q: 7.5,
+        bark: '#6b4730',
+        barkDark: '#472c1c',
+        leaf: '#265c3b',
+        skyTop: '#d7ebd8',
+        skyBot: '#f4e8d3'
+      },
+      {
+        id: 'birch',
+        name: '赫尔辛基白桦',
+        loc: '60.17°N 24.93°E',
+        toneDesc: '清脆明亮 · 极地干木',
+        freq: 390,
+        q: 9.2,
+        bark: '#e6dfd3',
+        barkDark: '#46413b',
+        leaf: '#689c45',
+        skyTop: '#d8e7f4',
+        skyBot: '#f5f1e8'
+      },
+      {
+        id: 'ironwood',
+        name: '亚马逊铁木',
+        loc: '3.46°S 62.21°W',
+        toneDesc: '紧实深沉 · 高密度硬木',
+        freq: 178,
+        q: 11.5,
+        bark: '#4f3326',
+        barkDark: '#2c1911',
+        leaf: '#1a6144',
+        skyTop: '#cce8de',
+        skyBot: '#e8dfc9'
+      },
+      {
+        id: 'oak',
+        name: '伦敦海德老橡',
+        loc: '51.50°N 0.16°W',
+        toneDesc: '温暖圆润 · 经典橡木桶',
+        freq: 295,
+        q: 6.5,
+        bark: '#7a5a3e',
+        barkDark: '#4f3823',
+        leaf: '#3f7036',
+        skyTop: '#e3e8ec',
+        skyBot: '#efe4d0'
+      }
+    ];
+
+    const PRESETS = [
+      '今天上线的版本一次通过，绝不半夜回滚！',
+      '这周早睡早起，绝不凌晨刷手机！',
+      '周末出游全程大晴天，绝对不下雨！',
+      '这个奇思妙想一定能顺利落地！'
+    ];
+
+    let selectedTree = TREES[0];
+    let knockProgress = 0;
+    let totalKnocks = 0;
+    let globalKnocks = 14829;
+    let audioCtx = null;
+
+    // Animation state
+    let armAngle = -0.65;
+    let armVel = 0;
+    let treeShake = 0;
+    let particles = [];
+    let ripples = [];
+    let squirrelPop = 0;
+
+    const canvas = document.getElementById('treeCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stageWrap');
+    const flagInput = document.getElementById('flagInput');
+    const talismanFlag = document.getElementById('talismanFlag');
+    const talismanMeta = document.getElementById('talismanMeta');
+    const talismanFooter = document.getElementById('talismanFooter');
+    const stampBadge = document.getElementById('stampBadge');
+    const saveCardBtn = document.getElementById('saveCardBtn');
+    const treeStatus = document.getElementById('treeStatus');
+
+    function resizeCanvas() {
+      const rect = stageWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function playWoodKnock(tree) {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        // Main wood body resonance
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+        osc.type = 'triangle';
+        const jitter = (Math.random() - 0.5) * 18;
+        osc.frequency.setValueAtTime(tree.freq + jitter + 70, now);
+        osc.frequency.exponentialRampToValueAtTime(tree.freq + jitter, now + 0.045);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(tree.freq * 2.1, now);
+        filter.Q.setValueAtTime(tree.q, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.65, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+
+        // Short crisp transient impact noise
+        const bufSize = Math.floor(audioCtx.sampleRate * 0.03);
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+        const nFilter = audioCtx.createBiquadFilter();
+        nFilter.type = 'bandpass';
+        nFilter.frequency.setValueAtTime(tree.freq * 3.8, now);
+        nFilter.Q.setValueAtTime(3, now);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.35, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+
+        noise.connect(nFilter);
+        nFilter.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        noise.start(now);
+      } catch {
+        // Audio optional in headless environments
+      }
+    }
+
+    function triggerKnock() {
+      armAngle = 0.04;
+      armVel = -0.18;
+      treeShake = 9;
+      squirrelPop = 1;
+      playWoodKnock(selectedTree);
+
+      const rect = stageWrap.getBoundingClientRect();
+      const hitX = rect.width * 0.56;
+      const hitY = rect.height * 0.54;
+
+      ripples.push({ x: hitX, y: hitY, r: 8, alpha: 0.95 });
+      for (let i = 0; i < 14; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.6 + Math.random() * 4.2;
+        particles.push({
+          x: hitX,
+          y: hitY,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.5,
+          size: 3 + Math.random() * 4,
+          life: 1,
+          color: i % 3 === 0 ? '#d94e28' : selectedTree.barkDark
+        });
+      }
+
+      totalKnocks++;
+      globalKnocks++;
+      if (knockProgress < 3) knockProgress++;
+      updateUI();
+    }
+
+    function updateUI() {
+      for (let i = 1; i <= 3; i++) {
+        const dot = document.getElementById('dot' + i);
+        dot.classList.toggle('hit', knockProgress >= i);
+        dot.textContent = knockProgress >= i ? '✓' : String(i);
+      }
+      const left = Math.max(0, 3 - knockProgress);
+      document.getElementById('knockLabel').textContent =
+        left === 0 ? '已敲满 3 声！护身符已生效' : `还差 ${left} 声笃笃`;
+      document.getElementById('localCount').textContent = String(totalKnocks);
+      document.getElementById('globalCount').textContent = globalKnocks.toLocaleString();
+      treeStatus.textContent = `${selectedTree.name} · 在线`;
+
+      const flagText = (flagInput.value || '今天一切顺利！').trim();
+      talismanFlag.textContent = `「${flagText}」`;
+      talismanMeta.textContent = `TREE: ${selectedTree.name} · ${selectedTree.loc}`;
+      if (knockProgress >= 3) {
+        stampBadge.textContent = '✓ 已敲木头';
+        stampBadge.classList.add('verified');
+        talismanFooter.textContent = `共振频率 ${selectedTree.freq} Hz · 物理敲击已签发`;
+        saveCardBtn.disabled = false;
+      } else {
+        stampBadge.textContent = `还差 ${left} 下`;
+        stampBadge.classList.remove('verified');
+        talismanFooter.textContent = `目标共振 ${selectedTree.freq} Hz · 敲满 3 下解锁签发`;
+        saveCardBtn.disabled = true;
+      }
+    }
+
+    function drawScene() {
+      const rect = stageWrap.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      // Sky gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, selectedTree.skyTop);
+      grad.addColorStop(0.75, selectedTree.skyBot);
+      grad.addColorStop(1, '#cbb38f');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft sun
+      ctx.fillStyle = 'rgba(255, 245, 210, 0.85)';
+      ctx.beginPath();
+      ctx.arc(w * 0.16, h * 0.18, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ground hill
+      ctx.fillStyle = '#a8926f';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 1.02, w * 0.7, 92, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Spring arm back
+      armAngle += ((-0.65 - armAngle) * 0.12);
+      treeShake *= 0.84;
+      squirrelPop = Math.max(0, squirrelPop - 0.012);
+      const sx = (Math.random() - 0.5) * treeShake;
+
+      // Tree trunk
+      const trunkW = 112;
+      const trunkX = w * 0.48 - trunkW / 2 + sx;
+      ctx.fillStyle = selectedTree.bark;
+      ctx.strokeStyle = '#1e1915';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(trunkX + 12, 50);
+      ctx.lineTo(trunkX + trunkW - 12, 50);
+      ctx.quadraticCurveTo(trunkX + trunkW - 4, h * 0.7, trunkX + trunkW + 24, h - 42);
+      ctx.lineTo(trunkX - 24, h - 42);
+      ctx.quadraticCurveTo(trunkX + 4, h * 0.7, trunkX + 12, 50);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Bark stripes
+      ctx.strokeStyle = selectedTree.barkDark;
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 6; i++) {
+        const y = 95 + i * 44;
+        ctx.beginPath();
+        ctx.moveTo(trunkX + 22 + (i % 2) * 18, y);
+        ctx.lineTo(trunkX + 52 + (i % 2) * 26, y + (selectedTree.id === 'birch' ? 2 : 16));
+        ctx.stroke();
+      }
+
+      // Canopy leaves
+      const canopy = [
+        [w * 0.36 + sx, 52, 74],
+        [w * 0.48 + sx, 34, 88],
+        [w * 0.61 + sx, 56, 72]
+      ];
+      ctx.fillStyle = selectedTree.leaf;
+      ctx.strokeStyle = '#1e1915';
+      ctx.lineWidth = 3;
+      canopy.forEach(([cx, cy, r]) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Cute peeking squirrel when knocked
+      if (squirrelPop > 0.05) {
+        const popOffset = Math.sin(Math.min(1, squirrelPop) * Math.PI) * 24;
+        const sqX = trunkX - 10 - popOffset * 0.35;
+        const sqY = h * 0.38;
+        ctx.fillStyle = '#b96532';
+        ctx.beginPath();
+        ctx.arc(sqX, sqY, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1e1915';
+        ctx.beginPath();
+        ctx.arc(sqX - 5, sqY - 3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Strapped IoT Knock Device Belt
+      const beltY = h * 0.56;
+      ctx.fillStyle = '#252320';
+      ctx.fillRect(trunkX + 3, beltY, trunkW - 6, 16);
+      ctx.strokeRect(trunkX + 3, beltY, trunkW - 6, 16);
+
+      // Device box on right side of trunk
+      const boxX = trunkX + trunkW - 6;
+      const boxY = beltY - 14;
+      ctx.fillStyle = '#f2efe8';
+      ctx.fillRect(boxX, boxY, 44, 44);
+      ctx.strokeRect(boxX, boxY, 44, 44);
+
+      // Antenna + LED
+      ctx.beginPath();
+      ctx.moveTo(boxX + 32, boxY);
+      ctx.lineTo(boxX + 38, boxY - 26);
+      ctx.stroke();
+      ctx.fillStyle = '#26a65b';
+      ctx.beginPath();
+      ctx.arc(boxX + 22, boxY + 22, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Articulated Knocking Hammer Arm
+      ctx.save();
+      ctx.translate(boxX + 8, boxY + 8);
+      ctx.rotate(armAngle);
+      ctx.strokeStyle = '#1e1915';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-28, -42);
+      ctx.stroke();
+      // Mallet head
+      ctx.fillStyle = '#d94e28';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-42, -52, 26, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 3.2;
+        rp.alpha -= 0.032;
+        if (rp.alpha <= 0) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(217, 78, 40, ${rp.alpha})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Wood chips particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.life -= 0.03;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(drawScene);
+    }
+
+    function exportTalismanPng() {
+      const c = document.createElement('canvas');
+      c.width = 720;
+      c.height = 440;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fffdf8';
+      g.fillRect(0, 0, c.width, c.height);
+      g.strokeStyle = '#1e1915';
+      g.lineWidth = 8;
+      g.strokeRect(18, 18, c.width - 36, c.height - 36);
+      g.setLineDash([10, 8]);
+      g.lineWidth = 3;
+      g.strokeRect(36, 36, c.width - 72, c.height - 72);
+      g.setLineDash([]);
+
+      g.fillStyle = '#d94e28';
+      g.font = 'bold 22px monospace';
+      g.fillText('DAILY SPARK · KNOCK ON WOOD TALISMAN', 64, 92);
+
+      g.fillStyle = '#6c5f53';
+      g.font = 'bold 18px sans-serif';
+      g.fillText(`远程连接古树：${selectedTree.name} (${selectedTree.loc})`, 64, 134);
+
+      g.fillStyle = '#1e1915';
+      g.font = 'bold 30px sans-serif';
+      const flag = `「${(flagInput.value || '今天一切顺利！').trim()}」`;
+      g.fillText(flag.slice(0, 20), 64, 215);
+      if (flag.length > 20) g.fillText(flag.slice(20, 42), 64, 258);
+
+      g.fillStyle = '#24573b';
+      g.font = 'bold 20px monospace';
+      g.fillText(`✓ 物理敲木 3/3 已生效 · 共振 ${selectedTree.freq}Hz`, 64, 336);
+      g.fillStyle = '#6c5f53';
+      g.font = '16px monospace';
+      g.fillText(`签发时间：${new Date().toLocaleString('zh-CN')}`, 64, 372);
+
+      // Red seal
+      g.save();
+      g.translate(580, 320);
+      g.rotate(-0.15);
+      g.strokeStyle = '#c9331e';
+      g.lineWidth = 5;
+      g.strokeRect(-72, -32, 144, 64);
+      g.fillStyle = '#c9331e';
+      g.font = 'bold 24px sans-serif';
+      g.textAlign = 'center';
+      g.fillText('绝不倒Flag', 0, 9);
+      g.restore();
+
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = `knock-on-wood-${selectedTree.id}.png`;
+      a.click();
+    }
+
+    // Build tree selector
+    const treeGrid = document.getElementById('treeGrid');
+    function renderTreeButtons() {
+      treeGrid.innerHTML = '';
+      TREES.forEach((tree) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tree-btn' + (tree.id === selectedTree.id ? ' active' : '');
+        btn.innerHTML = `<strong>🌲 ${tree.name}</strong><span>${tree.toneDesc}</span>`;
+        btn.onclick = () => {
+          selectedTree = tree;
+          renderTreeButtons();
+          updateUI();
+        };
+        treeGrid.appendChild(btn);
+      });
+    }
+
+    // Build preset chips
+    const presetChips = document.getElementById('presetChips');
+    PRESETS.forEach((txt) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = txt.slice(0, 12) + '…';
+      b.onclick = () => {
+        flagInput.value = txt;
+        knockProgress = 0;
+        updateUI();
+      };
+      presetChips.appendChild(b);
+    });
+
+    stageWrap.addEventListener('click', triggerKnock);
+    document.getElementById('knockBtn').addEventListener('click', triggerKnock);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      knockProgress = 0;
+      flagInput.focus();
+      updateUI();
+    });
+    saveCardBtn.addEventListener('click', exportTalismanPng);
+    flagInput.addEventListener('input', updateUI);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && document.activeElement !== flagInput) {
+        e.preventDefault();
+        triggerKnock();
+      }
+    });
+    window.addEventListener('resize', resizeCanvas);
+
+    renderTreeButtons();
+    resizeCanvas();
+    updateUI();
+    drawScene();
+  </script>
+</body>
+</html>

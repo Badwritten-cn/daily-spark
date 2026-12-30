@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpudCell 合成生命培养皿 · Synthetic Cell Lab</title>
+  <style>
+    :root {
+      --bg: #081214;
+      --panel: #0e1e22;
+      --line: #21424a;
+      --ink: #e5f9f6;
+      --muted: #84b1b8;
+      --bio: #49f2a1;
+      --dna: #62d8ff;
+      --warn: #ff6b57;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: radial-gradient(circle at 30% 10%, #10262b 0%, var(--bg) 70%);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .lab {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 16px;
+    }
+    @media (max-width: 840px) {
+      .lab { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1.5px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1.5px solid var(--line);
+      background: rgba(8, 18, 20, 0.75);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--bio);
+      color: var(--bio);
+      background: rgba(73, 242, 161, 0.1);
+    }
+    .dish-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 480px;
+      cursor: crosshair;
+      background: radial-gradient(circle at center, #0e2429 0%, #061013 78%);
+    }
+    canvas#dish {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .overlay-hud {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      background: rgba(8, 18, 20, 0.82);
+      border: 1px solid var(--line);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .controls {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .section-h {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .btn {
+      border: 1.5px solid var(--line);
+      background: #13292e;
+      color: var(--ink);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--bio); }
+    .btn.primary {
+      background: var(--bio);
+      color: #061510;
+      border-color: var(--bio);
+    }
+    .btn.danger {
+      border-color: rgba(255, 107, 87, 0.55);
+      color: #ff9a8c;
+    }
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 5px;
+      color: #ccebe6;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--bio);
+      cursor: pointer;
+    }
+    .chart-box {
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      background: #081417;
+      padding: 10px;
+    }
+    canvas#chart {
+      width: 100%;
+      height: 110px;
+      display: block;
+    }
+    .action-row {
+      display: flex;
+      gap: 8px;
+    }
+    .action-row .btn { flex: 1; padding: 10px; }
+    .legend {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.55;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="lab">
+    <!-- Left Fluorescent Petri Dish -->
+    <div class="card">
+      <div class="topbar">
+        <div>
+          <strong style="font-size:16px;">🧪 SpudCell 合成生命培养皿</strong>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+            点击培养皿任意位置滴入营养液 · 见证非生命分子自主生长与一分为二
+          </div>
+        </div>
+        <span class="tag" id="statusTag">GROWTH PHASE</span>
+      </div>
+
+      <div class="dish-wrap" id="dishWrap">
+        <canvas id="dish"></canvas>
+        <div class="overlay-hud">
+          <div class="hud-pill">活细胞: <strong id="cellCount" style="color:var(--bio)">3</strong></div>
+          <div class="hud-pill">累计分裂: <strong id="divCount" style="color:var(--dna)">0</strong> 次</div>
+          <div class="hud-pill">游离养分: <strong id="nutCount">48</strong></div>
+          <div class="hud-pill">世代: <strong id="maxGen">G1</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Bioreactor Console -->
+    <div class="card">
+      <div class="topbar">
+        <span class="section-h" style="color:var(--ink);">BIOREACTOR CONSOLE</span>
+        <span style="font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);">QUANTA · SPUDCELL</span>
+      </div>
+
+      <div class="controls">
+        <div>
+          <div class="section-h" style="margin-bottom:8px;">实验配方预设</div>
+          <div class="presets">
+            <button type="button" class="btn" id="presetBalanced">🌱 稳态繁衍</button>
+            <button type="button" class="btn" id="presetBloom">⚡ 指数爆发</button>
+            <button type="button" class="btn danger" id="presetHeat">🔥 高温热裂</button>
+          </div>
+        </div>
+
+        <div class="slider-item">
+          <label><span>营养液供给速率</span><strong id="nutVal">65%</strong></label>
+          <input id="nutSlider" type="range" min="0" max="100" value="65" />
+        </div>
+        <div class="slider-item">
+          <label><span>基因复制速率</span><strong id="repVal">60%</strong></label>
+          <input id="repSlider" type="range" min="15" max="100" value="60" />
+        </div>
+        <div class="slider-item">
+          <label><span>膜脂质流动性</span><strong id="fluidVal">55%</strong></label>
+          <input id="fluidSlider" type="range" min="20" max="100" value="55" />
+        </div>
+        <div class="slider-item">
+          <label><span>培养皿温度</span><strong id="tempVal">32°C</strong></label>
+          <input id="tempSlider" type="range" min="10" max="62" value="32" />
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn primary" id="feedBtn">💧 注入一管营养液</button>
+          <button type="button" class="btn" id="resetBtn">↺ 重置培养皿</button>
+        </div>
+
+        <div class="chart-box">
+          <div class="section-h" style="margin-bottom:6px;display:flex;justify-content:space-between;">
+            <span>实时种群曲线</span>
+            <span style="color:var(--bio);">POPULATION</span>
+          </div>
+          <canvas id="chart" width="320" height="110"></canvas>
+        </div>
+
+        <div class="legend">
+          • 绿色荧光膜 = 脂质双分子层；蓝色双环 = 复制中的合成基因。<br />
+          • 细胞吸收养分膨胀到临界半径后开始拉长并<strong>分裂成两个子代</strong>；温度超过 48°C 将触发膜不稳定凋亡。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dish = document.getElementById('dish');
+    const ctx = dish.getContext('2d');
+    const dishWrap = document.getElementById('dishWrap');
+    const chart = document.getElementById('chart');
+    const cCtx = chart.getContext('2d');
+
+    const nutSlider = document.getElementById('nutSlider');
+    const repSlider = document.getElementById('repSlider');
+    const fluidSlider = document.getElementById('fluidSlider');
+    const tempSlider = document.getElementById('tempSlider');
+
+    let W = 640, H = 455;
+    let cells = [];
+    let nutrients = [];
+    let bursts = [];
+    let history = [];
+    let divisions = 0;
+    let frame = 0;
+
+    function resize() {
+      const r = dishWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(320, r.width);
+      H = Math.max(320, r.height);
+      dish.width = Math.floor(W * dpr);
+      dish.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnCell(x, y, r = 16, gen = 1, hue = 152) {
+      return {
+        x, y,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: (Math.random() - 0.5) * 0.9,
+        r,
+        energy: 36,
+        dna: 0.35,
+        gen,
+        hue,
+        wobble: Math.random() * Math.PI * 2,
+        dividing: 0
+      };
+    }
+
+    function spawnNutrients(count, cx = null, cy = null) {
+      for (let i = 0; i < count; i++) {
+        if (nutrients.length > 220) break;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = cx === null ? Math.random() * Math.min(W, H) * 0.42 : Math.random() * 54;
+        const x = (cx ?? W / 2) + Math.cos(angle) * dist;
+        const y = (cy ?? H / 2) + Math.sin(angle) * dist;
+        nutrients.push({
+          x: Math.max(24, Math.min(W - 24, x)),
+          y: Math.max(24, Math.min(H - 24, y)),
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          r: 2.5 + Math.random() * 1.8
+        });
+      }
+    }
+
+    function resetLab() {
+      cells = [
+        spawnCell(W * 0.46, H * 0.5, 19, 1, 152),
+        spawnCell(W * 0.55, H * 0.46, 17, 1, 162),
+        spawnCell(W * 0.51, H * 0.57, 16, 1, 145)
+      ];
+      nutrients = [];
+      bursts = [];
+      history = [3];
+      divisions = 0;
+      spawnNutrients(65);
+    }
+
+    function updateLabels() {
+      document.getElementById('nutVal').textContent = nutSlider.value + '%';
+      document.getElementById('repVal').textContent = repSlider.value + '%';
+      document.getElementById('fluidVal').textContent = fluidSlider.value + '%';
+      document.getElementById('tempVal').textContent = tempSlider.value + '°C';
+    }
+
+    function step() {
+      frame++;
+      const nutRate = Number(nutSlider.value) / 100;
+      const repRate = Number(repSlider.value) / 100;
+      const fluidity = Number(fluidSlider.value) / 100;
+      const temp = Number(tempSlider.value);
+
+      // Ambient nutrient feed
+      if (frame % Math.max(6, Math.round(45 - nutRate * 38)) === 0 && nutRate > 0.02) {
+        spawnNutrients(2);
+      }
+
+      const cx = W / 2, cy = H / 2;
+      const dishR = Math.min(W, H) * 0.45;
+      const speedMult = 0.55 + (temp / 37) * 0.9;
+
+      // Move nutrients
+      for (const n of nutrients) {
+        n.x += n.vx * speedMult;
+        n.y += n.vy * speedMult;
+        const dx = n.x - cx, dy = n.y - cy;
+        const d = Math.hypot(dx, dy);
+        if (d > dishR - 10) {
+          n.vx -= (dx / d) * 0.12;
+          n.vy -= (dy / d) * 0.12;
+        }
+      }
+
+      const newCells = [];
+      for (let i = cells.length - 1; i >= 0; i--) {
+        const c = cells[i];
+        c.wobble += 0.05 + fluidity * 0.05;
+        c.vx += (Math.random() - 0.5) * 0.08 * speedMult;
+        c.vy += (Math.random() - 0.5) * 0.08 * speedMult;
+        c.vx *= 0.96;
+        c.vy *= 0.96;
+        c.x += c.vx;
+        c.y += c.vy;
+
+        // Keep inside circular petri dish
+        const dx = c.x - cx, dy = c.y - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist + c.r > dishR) {
+          const nx = dx / (dist || 1), ny = dy / (dist || 1);
+          c.x = cx + nx * (dishR - c.r);
+          c.y = cy + ny * (dishR - c.r);
+          c.vx -= nx * 0.4;
+          c.vy -= ny * 0.4;
+        }
+
+        // Absorb nearby nutrients
+        for (let j = nutrients.length - 1; j >= 0; j--) {
+          const n = nutrients[j];
+          if (Math.hypot(c.x - n.x, c.y - n.y) < c.r + n.r + 3) {
+            nutrients.splice(j, 1);
+            c.energy += 12;
+            c.r = Math.min(34, c.r + 1.45);
+          }
+        }
+
+        // Metabolic burn & DNA replication
+        const heatStress = temp > 47 ? (temp - 47) * 0.12 : 0;
+        c.energy -= 0.045 + heatStress * 0.25;
+        if (c.energy > 28 && temp >= 18 && temp <= 46) {
+          c.dna = Math.min(1, c.dna + 0.0045 * repRate);
+        }
+
+        // Soft repulsion between cells
+        for (let k = i - 1; k >= 0; k--) {
+          const o = cells[k];
+          const ddx = c.x - o.x, ddy = c.y - o.y;
+          const d = Math.hypot(ddx, ddy) || 0.01;
+          const minD = c.r + o.r + 2;
+          if (d < minD) {
+            const push = (minD - d) * 0.04;
+            c.vx += (ddx / d) * push;
+            c.vy += (ddy / d) * push;
+            o.vx -= (ddx / d) * push;
+            o.vy -= (ddy / d) * push;
+          }
+        }
+
+        // Cytokinesis (cell division)
+        if (c.r >= 26 && c.dna >= 0.96 && cells.length + newCells.length < 44) {
+          c.dividing += 0.05 + fluidity * 0.05;
+          if (c.dividing >= 1) {
+            const ang = Math.random() * Math.PI * 2;
+            const childR = Math.max(13, c.r * 0.66);
+            const c1 = spawnCell(c.x + Math.cos(ang) * 10, c.y + Math.sin(ang) * 10, childR, c.gen + 1, c.hue + (Math.random() - 0.5) * 8);
+            const c2 = spawnCell(c.x - Math.cos(ang) * 10, c.y - Math.sin(ang) * 10, childR, c.gen + 1, c.hue + (Math.random() - 0.5) * 8);
+            c1.vx = Math.cos(ang) * 1.1; c1.vy = Math.sin(ang) * 1.1;
+            c2.vx = -Math.cos(ang) * 1.1; c2.vy = -Math.sin(ang) * 1.1;
+            newCells.push(c1, c2);
+            cells.splice(i, 1);
+            divisions++;
+            bursts.push({ x: c.x, y: c.y, r: c.r, alpha: 0.9, color: '#62d8ff' });
+            continue;
+          }
+        }
+
+        // Thermal lysis / starvation
+        if (c.energy <= 0 || (temp > 52 && Math.random() < 0.015)) {
+          bursts.push({ x: c.x, y: c.y, r: c.r, alpha: 0.95, color: '#ff6b57' });
+          spawnNutrients(4, c.x, c.y);
+          cells.splice(i, 1);
+        }
+      }
+      cells.push(...newCells);
+
+      // Draw dish
+      ctx.clearRect(0, 0, W, H);
+
+      // Microscope reticle rings
+      ctx.strokeStyle = 'rgba(98, 216, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, dishR, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, dishR * 0.65, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - dishR, cy); ctx.lineTo(cx + dishR, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - dishR); ctx.lineTo(cx, cy + dishR); ctx.stroke();
+
+      // Draw nutrients
+      for (const n of nutrients) {
+        ctx.fillStyle = 'rgba(205, 255, 168, 0.72)';
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw bursts
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.r += 1.6;
+        b.alpha -= 0.035;
+        if (b.alpha <= 0) { bursts.splice(i, 1); continue; }
+        ctx.strokeStyle = b.color;
+        ctx.globalAlpha = b.alpha;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Draw SpudCells
+      for (const c of cells) {
+        const stretch = 1 + c.dividing * 0.45;
+        const pinch = 1 - c.dividing * 0.25;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.wobble * 0.35);
+
+        // Outer fluorescent lipid membrane
+        const g = ctx.createRadialGradient(0, 0, c.r * 0.2, 0, 0, c.r * 1.15);
+        g.addColorStop(0, `hsla(${c.hue}, 90%, 60%, 0.14)`);
+        g.addColorStop(0.75, `hsla(${c.hue}, 92%, 62%, 0.36)`);
+        g.addColorStop(1, `hsla(${c.hue}, 95%, 68%, 0.92)`);
+        ctx.fillStyle = g;
+        ctx.strokeStyle = temp > 48 ? '#ff6b57' : `hsl(${c.hue}, 92%, 65%)`;
+        ctx.lineWidth = 2.2;
+
+        ctx.beginPath();
+        const steps = 28;
+        for (let s = 0; s <= steps; s++) {
+          const a = (s / steps) * Math.PI * 2;
+          const wave = Math.sin(a * 3 + c.wobble) * (1.2 + fluidity * 1.8);
+          const rx = (c.r + wave) * stretch;
+          const ry = (c.r + wave) * pinch * (1 - c.dividing * 0.35 * Math.pow(Math.sin(a), 2));
+          const px = Math.cos(a) * rx;
+          const py = Math.sin(a) * ry;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Replicating synthetic genome loops
+        const dnaOffset = c.dividing * c.r * 0.42;
+        ctx.strokeStyle = '#62d8ff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(-dnaOffset, 0, Math.max(4, c.r * 0.32 * (0.5 + c.dna * 0.5)), 0, Math.PI * 2 * c.dna);
+        ctx.stroke();
+        if (c.dna > 0.65) {
+          ctx.beginPath();
+          ctx.arc(dnaOffset, 0, Math.max(4, c.r * 0.28), 0, Math.PI * 2 * (c.dna - 0.3));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // HUD + Chart update
+      if (frame % 15 === 0) {
+        document.getElementById('cellCount').textContent = String(cells.length);
+        document.getElementById('divCount').textContent = String(divisions);
+        document.getElementById('nutCount').textContent = String(nutrients.length);
+        const maxG = cells.reduce((m, c) => Math.max(m, c.gen), 0);
+        document.getElementById('maxGen').textContent = 'G' + maxG;
+
+        const statusTag = document.getElementById('statusTag');
+        if (cells.length === 0) {
+          statusTag.textContent = 'EXTINCT · 请重置';
+          statusTag.style.borderColor = '#ff6b57';
+          statusTag.style.color = '#ff6b57';
+        } else if (temp > 48) {
+          statusTag.textContent = 'THERMAL STRESS';
+          statusTag.style.borderColor = '#ff6b57';
+          statusTag.style.color = '#ff6b57';
+        } else {
+          statusTag.textContent = 'ACTIVE MITOSIS';
+          statusTag.style.borderColor = '#49f2a1';
+          statusTag.style.color = '#49f2a1';
+        }
+
+        history.push(cells.length);
+        if (history.length > 55) history.shift();
+        drawChart();
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function drawChart() {
+      const cw = chart.width, ch = chart.height;
+      cCtx.clearRect(0, 0, cw, ch);
+      cCtx.strokeStyle = 'rgba(132,177,184,0.16)';
+      cCtx.lineWidth = 1;
+      for (let y = 22; y < ch; y += 28) {
+        cCtx.beginPath(); cCtx.moveTo(0, y); cCtx.lineTo(cw, y); cCtx.stroke();
+      }
+      if (history.length < 2) return;
+      const maxVal = Math.max(12, ...history);
+      cCtx.strokeStyle = '#49f2a1';
+      cCtx.lineWidth = 2.2;
+      cCtx.beginPath();
+      history.forEach((v, idx) => {
+        const x = (idx / (history.length - 1)) * cw;
+        const y = ch - 10 - (v / maxVal) * (ch - 20);
+        if (idx === 0) cCtx.moveTo(x, y);
+        else cCtx.lineTo(x, y);
+      });
+      cCtx.stroke();
+    }
+
+    dishWrap.addEventListener('click', (e) => {
+      const r = dishWrap.getBoundingClientRect();
+      spawnNutrients(14, e.clientX - r.left, e.clientY - r.top);
+      bursts.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 6, alpha: 0.85, color: '#c9f04b' });
+    });
+
+    document.getElementById('feedBtn').addEventListener('click', () => {
+      spawnNutrients(24);
+    });
+    document.getElementById('resetBtn').addEventListener('click', resetLab);
+
+    document.getElementById('presetBalanced').addEventListener('click', () => {
+      nutSlider.value = 65; repSlider.value = 60; fluidSlider.value = 55; tempSlider.value = 32;
+      updateLabels();
+    });
+    document.getElementById('presetBloom').addEventListener('click', () => {
+      nutSlider.value = 98; repSlider.value = 95; fluidSlider.value = 82; tempSlider.value = 37;
+      spawnNutrients(32);
+      updateLabels();
+    });
+    document.getElementById('presetHeat').addEventListener('click', () => {
+      nutSlider.value = 25; repSlider.value = 40; fluidSlider.value = 90; tempSlider.value = 56;
+      updateLabels();
+    });
+
+    [nutSlider, repSlider, fluidSlider, tempSlider].forEach((s) => s.addEventListener('input', updateLabels));
+    window.addEventListener('resize', resize);
+
+    resize();
+    updateLabels();
+    resetLab();
+    step();
+  </script>
+</body>
+</html>

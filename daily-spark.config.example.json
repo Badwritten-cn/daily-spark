@@ -1,0 +1,9 @@
+{
+  "siteBaseUrl": "https://Badwritten-cn.github.io/daily-spark",
+  "dingtalk": {
+    "mode": "dws-dm",
+    "target": "你的钉钉姓名或群名",
+    "webhookUrl": "",
+    "webhookSecret": ""
+  }
+}

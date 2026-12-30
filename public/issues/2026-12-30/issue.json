@@ -1,0 +1,146 @@
+{
+  "date": "2026-12-30",
+  "issueNumber": 1,
+  "headline": "从千里之外远程替你“敲木头”的树干机械臂，到吐出热敏小票的反算法相机与会自己分裂的人造细胞",
+  "editorNote": "创刊号捕到一条极具张力的全球暗线：一边是人类在实验室里逼近“从无到有造生命”的极限，另一边是世界各地的设计师正用热敏小票、陶瓷旋钮和绑在树干上的联网机械锤，温柔地对抗过度光滑的数字生活。今天前 3 名我们分别落地成一个敲木头声景玩具、一台真能出图的热敏小票相机，以及一座可调参数的合成细胞培养皿。",
+  "top10": [
+    {
+      "rank": 1,
+      "title": "「Knock On Wood」：绑在真实大树上的联网机械锤，隔空替你敲木头驱邪",
+      "category": "奇葩硬件",
+      "region": "Global",
+      "summary": "设计师 Shashwath Santosh 与 Nithin Eluvathingal 做了一套“响应人类迷信的机器”：把小型 Wi-Fi 敲击装置绑在户外的真实树干上，当世界任何角落的人在网页按下按钮、想为刚立下的 Flag“敲木头求平安”时，那棵树上的机械臂就会立刻真的笃笃敲响树皮。",
+      "sparkQuestion": "除了“敲木头”，还有哪些古老的人类小迷信或情绪仪式（比如转锦鲤、丢硬币许愿、拍拍电视机）值得用轻硬件或网页做成全球共享装置？",
+      "sourceName": "Designboom / Dezeen",
+      "sourceUrl": "https://www.designboom.com",
+      "creationId": "01-knock-on-wood"
+    },
+    {
+      "rank": 2,
+      "title": "DA1 Camera：无屏幕、无内存卡，按下快门直接吐出黑白热敏小票的相机",
+      "category": "工业设计",
+      "region": "Europe",
+      "summary": "Twogather 设计的 DA1 相机彻底反其道而行：砍掉屏幕、相册、App 和云同步，只内置一台超市收银机同款的无墨热敏打印机。拍完即得一张带粗颗粒抖动质感的黑白小票，成本几分钱、会随时间慢慢褪色，鼓励你拍完就撕下来递给面前的人。",
+      "sparkQuestion": "当“永久高清保存”变得毫无稀缺感，“会褪色、只有一张、当场交付”的媒介反而能催生什么新的社交与纪念品形态？",
+      "sourceName": "DA1 Camera / Wallpaper*",
+      "sourceUrl": "https://da1camera.com",
+      "creationId": "02-thermal-receipt-cam"
+    },
+    {
+      "rank": 3,
+      "title": "SpudCell：人类首次从零用非生命化学分子组装出“能长大并分裂”的人造细胞",
+      "category": "合成生物",
+      "region": "US",
+      "summary": "Kate Adamala 实验室公布了被称为 SpudCell 的里程碑突破：完全不借用现成活细胞，仅用非生命的化学组分从零搭出一套人造最小细胞，不仅能吸收养分生长、复制自身基因，还能自主一分为二，模糊了纯化学反应与生命体之间的古老边界。",
+      "sparkQuestion": "如果生命可以被像“开源代码模块”一样从零按需拼装，未来最先被重塑的会是制药、环保材料，还是活体传感芯片？",
+      "sourceName": "Quanta Magazine",
+      "sourceUrl": "https://www.quantamagazine.org",
+      "creationId": "03-spudcell-lab"
+    },
+    {
+      "rank": 4,
+      "title": "东南亚「侧手翻逃生蛇」：遇险直接把自己团成车轮一路翻滚下坡",
+      "category": "冷门自然",
+      "region": "SE Asia",
+      "summary": "生物学家在高速镜头下完整记录了东南亚矮苇蛇（Pseudorabdion longiceps）罕见的逃生绝技：面对天敌它不走寻常蛇形曲线，而是猛然把身体拱起侧翻，像体操运动员连续做侧手翻一样滚出数米，同时还能神奇地保持头部姿态稳定。",
+      "sparkQuestion": "自然界里几乎没有轮子，却进化出了“瞬时翻滚轮”——这种柔性软体变形成滚动结构的机制，能不能启发下一代灾区搜救软体机器人？",
+      "sourceName": "Smithsonian Magazine",
+      "sourceUrl": "https://www.smithsonianmag.com"
+    },
+    {
+      "rank": 5,
+      "title": "用化石牙齿当远古温度计：霸王龙的体温竟然是 36°C，和人类几乎一样",
+      "category": "古生物",
+      "region": "US",
+      "summary": "UCLA 研究团队通过分析霸王龙化石牙齿珐琅质中的稀缺同位素比例，像读取远古化学温度计一样测出了它的核心体温约 36°C（97°F）。这进一步坐实了霸王龙并非冷血迟缓的大蜥蜴，而是新陈代谢旺盛的高能温血掠食者。",
+      "sparkQuestion": "同位素就像大自然留在物体里的“隐形黑匣子”，如果我们把日常生活物品也当成“时间胶囊”，哪些物理痕迹在 100 年后最能还原我们的今天？",
+      "sourceName": "UCLA Newsroom",
+      "sourceUrl": "https://newsroom.ucla.edu"
+    },
+    {
+      "rank": 6,
+      "title": "「Hissy」CO₂ 气瓶制冷夹克：不靠电池和风扇，一按喷出 -30°C 螺旋冷流",
+      "category": "未来穿戴",
+      "region": "KR",
+      "summary": "Samsung Design Membership 团队设计的概念制冷服 Hissy 抛弃了笨重电池和小风扇，改用磁吸式高压液态 CO₂ 气瓶。按下开关，液态二氧化碳瞬间汽化吸热，沿着衣服内部螺旋气道释放约 -30°C 的急冷气流，专为极端高温天气的户外工作者打造。",
+      "sparkQuestion": "当“可替换微型气瓶/相变胶囊”替代锂电池，还有哪些日常痛点适合用“一次性机械/热力学爆发能量”来解决？",
+      "sourceName": "Design Indaba",
+      "sourceUrl": "https://www.designindaba.com"
+    },
+    {
+      "rank": 7,
+      "title": "Dimwit「Anagrams」陶瓷实心黄铜旋钮：把墙上最丑的塑料开关变成微雕塑",
+      "category": "建筑美学",
+      "region": "US",
+      "summary": "建筑硬件品牌 Dimwit 推出无螺丝、陶瓷釉面包裹实心黄铜的磁吸调光旋钮开关，荣获建筑产品大奖。评委称它“优雅地挑衅了平庸的塑料面板”，让每天回家手指碰到的第一下开关，变成带阻尼和温润触感的微雕塑体验。",
+      "sparkQuestion": "家里还有哪些“每天高频触摸十几次、却被工业界敷衍了 50 年”的平庸小物件，值得用顶级触感重新做一遍？",
+      "sourceName": "Dimwit / AN Best of Products",
+      "sourceUrl": "https://www.dimwit.world"
+    },
+    {
+      "rank": 8,
+      "title": "大脑的「单次震撼重布线」机制（BTSP）：打破百年定律，一瞬间就能改写记忆",
+      "category": "神经科学",
+      "region": "Global",
+      "summary": "过去一个世纪神经科学都信奉“一起激发、一起连接”的慢速重复学习；新研究深入揭示的行为时间尺度突触可塑性（BTSP）显示，神经元一次特殊电爆发就能打开长达数秒的强可塑性窗口，把前后几秒发生的事一次性焊死在脑海里。",
+      "sparkQuestion": "如果人脑本来就擅长“一次强烈情境 + 数秒联想窗口”的闪电学习，我们的教育产品和笔记工具是不是把“死记硬背”设计反了？",
+      "sourceName": "Neuroscience News",
+      "sourceUrl": "https://neurosciencenews.com"
+    },
+    {
+      "rank": 9,
+      "title": "量子物理学家发现：平滑时空的底层代码里藏着一种叫「Magic（魔法）」的量",
+      "category": "前沿物理",
+      "region": "Global",
+      "summary": "在探索“平滑连续的时空如何从离散量子比特中涌现”的难题时，物理学家发现仅有量子纠缠还不够——必须引入量子计算中被称为“Magic（非稳定子性）”的数学性质，时空几何才具备真正的弹性与复杂度。",
+      "sparkQuestion": "连最硬核的量子引力论文都需要用“Magic”来命名那种打破线性可预测性的神秘成分，我们在设计创意工具时，该怎么人为注入恰到好处的“可控混沌”？",
+      "sourceName": "Quanta Magazine",
+      "sourceUrl": "https://www.quantamagazine.org"
+    },
+    {
+      "rank": 10,
+      "title": "AI 过载时代的反向消费潮：「明显的手工瑕疵」与微定制正在成为新奢侈品",
+      "category": "全球文化",
+      "region": "JP / EU / US",
+      "summary": "横跨日本、欧美的一波鲜明消费转向正在发生：当算法与生成式 AI 把“光滑完美”压成白菜价后，消费者反而疯狂迷恋“微掌控感”——美国兴起随身酱料与包挂文化，日本手造不规则器物溢价飙升，欧洲转向“隐入木石的平静科技”与慢社交。",
+      "sparkQuestion": "如果未来 99% 的内容和商品都无比丝滑，你的下一个产品要不要故意保留一个“机器绝对不会犯的可爱人类小破绽”？",
+      "sourceName": "Wallpaper* / Global Culture",
+      "sourceUrl": "https://www.wallpaper.com"
+    }
+  ],
+  "top3Creations": [
+    {
+      "id": "01-knock-on-wood",
+      "fromRank": 1,
+      "title": "全球远程敲木头祈福站",
+      "archetype": "playable-toy",
+      "archetypeLabel": "交互小玩具",
+      "pitch": "挑选世界 4 棵不同材质的古树，用 Web Audio 物理合成真实木质敲击共鸣声。写下你刚立下的 Flag，操控机械小锤连敲三下木头，立刻签发一张可保存的「防立Flag护身符小票」。",
+      "entryPath": "/issues/2026-12-30/creations/01-knock-on-wood/index.html",
+      "coverPath": "/issues/2026-12-30/creations/01-knock-on-wood/cover.png",
+      "highlights": ["Web Audio 真实木声合成", "4 种全球古树音色", "生成可下载防立Flag护身符"]
+    },
+    {
+      "id": "02-thermal-receipt-cam",
+      "fromRank": 2,
+      "title": "DA1 热敏小票显影机",
+      "archetype": "micro-tool",
+      "archetypeLabel": "即开微工具",
+      "pitch": "把 DA1 反算法热敏相机搬进浏览器：支持上传自己的照片或切换内置摄影样片，实时跑 Atkinson / Floyd-Steinberg 点阵抖动算法，自定义小票文案与发黄度，一键“撕纸”导出高清黑白热敏小票。",
+      "entryPath": "/issues/2026-12-30/creations/02-thermal-receipt-cam/index.html",
+      "coverPath": "/issues/2026-12-30/creations/02-thermal-receipt-cam/cover.png",
+      "highlights": ["3 种像素点阵抖动算法", "支持上传照片或一键样片", "导出高清热敏小票 PNG"]
+    },
+    {
+      "id": "03-spudcell-lab",
+      "fromRank": 3,
+      "title": "SpudCell 合成生命培养皿",
+      "archetype": "simulator",
+      "archetypeLabel": "交互模拟器",
+      "pitch": "化身为合成生物学家，在荧光显微镜培养皿里亲手调控营养液浓度、温度、膜流动性与复制速率。点击滴入营养素，肉眼见证单个“化学泡泡”吸水长大、拉长、分裂成活生生的微观细胞群落。",
+      "entryPath": "/issues/2026-12-30/creations/03-spudcell-lab/index.html",
+      "coverPath": "/issues/2026-12-30/creations/03-spudcell-lab/cover.png",
+      "highlights": ["实时细胞分裂物理模拟", "4 维环境参数可调", "内置种群与代谢折线仪"]
+    }
+  ]
+}

@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DA1 热敏小票显影机 · Thermal Receipt Camera</title>
+  <style>
+    :root {
+      --bg: #e9e6de;
+      --body: #232220;
+      --panel: #f7f5ef;
+      --ink: #181715;
+      --accent: #ff5722;
+      --muted: #68645d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 18px 14px 32px;
+      display: flex;
+      justify-content: center;
+    }
+    .layout {
+      width: 100%;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .camera-shell {
+      background: var(--body);
+      color: #f4f1ea;
+      border-radius: 24px;
+      padding: 20px;
+      border: 2.5px solid #111;
+      box-shadow: 7px 7px 0 rgba(24, 23, 21, 0.9);
+    }
+    .cam-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .brand {
+      font-family: ui-monospace, monospace;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      font-size: 15px;
+    }
+    .lens-pill {
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #35332f;
+      color: #d6ff57;
+    }
+    .section-label {
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: #a9a49b;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 14px 0 8px;
+    }
+    .sample-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .btn-dark {
+      border: 1.5px solid #494640;
+      background: #312f2b;
+      color: #f4f1ea;
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-dark:hover { border-color: #f4f1ea; }
+    .btn-dark.active { background: #f4f1ea; color: #181715; border-color: #f4f1ea; }
+    .upload-label {
+      display: block;
+      margin-top: 8px;
+      text-align: center;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1.5px dashed #7a746a;
+      background: #2b2926;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #f7f5ef;
+    }
+    .upload-label:hover { border-color: #d6ff57; color: #d6ff57; }
+    input[type="file"] { display: none; }
+
+    .slider-group { margin-top: 10px; }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d9d4cb;
+      margin-bottom: 4px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .text-input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1.5px solid #4b4842;
+      background: #181715;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--accent); }
+    .shutter-btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px;
+      border-radius: 14px;
+      border: 2px solid #111;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #a32c08;
+      transition: transform 0.1s;
+    }
+    .shutter-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #a32c08; }
+
+    /* Receipt Printer Output Tray */
+    .tray {
+      background: #d9d5cb;
+      border: 2.5px solid var(--ink);
+      border-radius: 22px;
+      padding: 18px 20px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+    .paper-slot {
+      width: 344px;
+      max-width: 100%;
+      height: 16px;
+      background: #181715;
+      border-radius: 999px;
+      margin-bottom: -6px;
+      z-index: 2;
+    }
+    .receipt-wrap {
+      width: 324px;
+      max-width: 100%;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.18));
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .receipt-wrap.printing {
+      transform: translateY(-28px);
+    }
+    canvas#receiptCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .tray-actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .action-btn {
+      border: 2px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .action-btn.primary { background: #181715; color: #d6ff57; }
+    .hint-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Camera Body Controls -->
+    <div class="camera-shell">
+      <div class="cam-top">
+        <span class="brand">DA1 · THERMAL</span>
+        <span class="lens-pill">NO-INK 58MM</span>
+      </div>
+      <p style="font-size:12px;color:#bdb7ad;line-height:1.5;">
+        灵感源自 Twogather DA1 相机：零内存、零滤镜，把此刻即时冲印成会褪色的黑白点阵热敏小票。
+      </p>
+
+      <div class="section-label">1. 镜头底片（选内置样片或传自己的照片）</div>
+      <div class="sample-row" id="sampleRow">
+        <button type="button" class="btn-dark active" data-sample="city">🌃 午夜街角</button>
+        <button type="button" class="btn-dark" data-sample="cat">🐱 窗台橘猫</button>
+        <button type="button" class="btn-dark" data-sample="mountain">🏔️ 雾中雪峰</button>
+      </div>
+      <label class="upload-label" for="fileInput">📷 上传本地照片显影（纯本地处理，不上传服务器）</label>
+      <input id="fileInput" type="file" accept="image/*" />
+
+      <div class="section-label">2. 抖动显影算法（Dithering）</div>
+      <div class="sample-row" id="algoRow">
+        <button type="button" class="btn-dark active" data-algo="atkinson">Atkinson</button>
+        <button type="button" class="btn-dark" data-algo="floyd">Floyd</button>
+        <button type="button" class="btn-dark" data-algo="bayer">Bayer</button>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-head"><span>热敏曝光度</span><strong id="brightVal">0</strong></div>
+        <input id="brightRange" type="range" min="-60" max="60" value="4" />
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>对比度反差</span><strong id="contrastVal">1.20</strong></div>
+        <input id="contrastRange" type="range" min="0.6" max="2.0" step="0.05" value="1.2" />
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>岁月发黄程度</span><strong id="ageVal">25%</strong></div>
+        <input id="ageRange" type="range" min="0" max="100" value="25" />
+      </div>
+
+      <div class="section-label">3. 小票留念批注</div>
+      <input
+        id="captionInput"
+        class="text-input"
+        type="text"
+        maxlength="34"
+        value="此时此刻，趁热递给身边的人。"
+      />
+
+      <button type="button" class="shutter-btn" id="printBtn">⚡ 按下快门 · 立即吐纸</button>
+    </div>
+
+    <!-- Right Thermal Paper Output -->
+    <div class="tray">
+      <div class="paper-slot"></div>
+      <div class="receipt-wrap" id="receiptWrap">
+        <canvas id="receiptCanvas" width="384" height="580"></canvas>
+      </div>
+      <div class="tray-actions">
+        <button type="button" class="action-btn primary" id="downloadBtn">⬇️ 撕下并保存 PNG 小票</button>
+      </div>
+      <p class="hint-note">58mm 热敏点阵模拟 · 真实像素级二值误差扩散算法</p>
+    </div>
+  </div>
+
+  <script>
+    const receiptCanvas = document.getElementById('receiptCanvas');
+    const rCtx = receiptCanvas.getContext('2d');
+    const receiptWrap = document.getElementById('receiptWrap');
+
+    const brightRange = document.getElementById('brightRange');
+    const contrastRange = document.getElementById('contrastRange');
+    const ageRange = document.getElementById('ageRange');
+    const captionInput = document.getElementById('captionInput');
+
+    let currentAlgo = 'atkinson';
+    let currentSample = 'city';
+    let sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = 336;
+    sourceCanvas.height = 336;
+    const sCtx = sourceCanvas.getContext('2d');
+    let serialNo = 1042;
+
+    // Procedural rich sample photographs so user immediately sees crisp dithering without needing upload
+    function drawSamplePhoto(kind) {
+      const w = 336, h = 336;
+      sCtx.clearRect(0, 0, w, h);
+
+      if (kind === 'city') {
+        const sky = sCtx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#10141f');
+        sky.addColorStop(0.55, '#4c5772');
+        sky.addColorStop(1, '#d8cfc0');
+        sCtx.fillStyle = sky;
+        sCtx.fillRect(0, 0, w, h);
+
+        // Glowing moon / streetlight halo
+        const glow = sCtx.createRadialGradient(255, 82, 6, 255, 82, 95);
+        glow.addColorStop(0, '#ffffff');
+        glow.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+        glow.addColorStop(1, 'rgba(255,255,255,0)');
+        sCtx.fillStyle = glow;
+        sCtx.fillRect(0, 0, w, h);
+
+        // Buildings silhouette + lit windows
+        const blds = [
+          [10, 120, 74, 216, '#1c202a'],
+          [78, 86, 86, 250, '#2a303d'],
+          [158, 140, 68, 196, '#171b22'],
+          [220, 108, 106, 228, '#232833']
+        ];
+        blds.forEach(([x, y, bw, bh, col]) => {
+          sCtx.fillStyle = col;
+          sCtx.fillRect(x, y, bw, bh);
+          for (let wy = y + 14; wy < h - 30; wy += 20) {
+            for (let wx = x + 10; wx < x + bw - 14; wx += 16) {
+              if ((wx * 7 + wy * 13) % 5 !== 0) {
+                sCtx.fillStyle = (wx + wy) % 3 === 0 ? '#f8f8f5' : '#9aa3b2';
+                sCtx.fillRect(wx, wy, 9, 11);
+              }
+            }
+          }
+        });
+        // Wet street reflection
+        const road = sCtx.createLinearGradient(0, 260, 0, h);
+        road.addColorStop(0, '#222');
+        road.addColorStop(1, '#cfcbc2');
+        sCtx.fillStyle = road;
+        sCtx.fillRect(0, 275, w, 65);
+        sCtx.fillStyle = '#fff';
+        for (let i = 0; i < 6; i++) sCtx.fillRect(30 + i * 52, 298, 28, 5);
+      } else if (kind === 'cat') {
+        const bg = sCtx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#f4f0e8');
+        bg.addColorStop(1, '#9b958b');
+        sCtx.fillStyle = bg;
+        sCtx.fillRect(0, 0, w, h);
+
+        // Window blinds shadow stripes
+        sCtx.fillStyle = 'rgba(20,20,20,0.22)';
+        for (let y = 0; y < h; y += 34) sCtx.fillRect(0, y, w, 13);
+
+        // Cat body & head
+        sCtx.fillStyle = '#3a3530';
+        sCtx.beginPath();
+        sCtx.ellipse(168, 265, 86, 92, 0, 0, Math.PI * 2);
+        sCtx.fill();
+
+        const faceGrad = sCtx.createRadialGradient(152, 148, 12, 168, 165, 82);
+        faceGrad.addColorStop(0, '#e6dcd0');
+        faceGrad.addColorStop(0.6, '#7a7066');
+        faceGrad.addColorStop(1, '#26221e');
+        sCtx.fillStyle = faceGrad;
+        sCtx.beginPath();
+        sCtx.arc(168, 164, 72, 0, Math.PI * 2);
+        sCtx.fill();
+
+        // Ears
+        sCtx.fillStyle = '#3c3630';
+        sCtx.beginPath(); sCtx.moveTo(108, 122); sCtx.lineTo(102, 58); sCtx.lineTo(152, 102); sCtx.fill();
+        sCtx.beginPath(); sCtx.moveTo(228, 122); sCtx.lineTo(234, 58); sCtx.lineTo(184, 102); sCtx.fill();
+
+        // Eyes & nose
+        sCtx.fillStyle = '#fff';
+        sCtx.beginPath(); sCtx.ellipse(140, 158, 14, 11, 0, 0, Math.PI * 2); sCtx.fill();
+        sCtx.beginPath(); sCtx.ellipse(196, 158, 14, 11, 0, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = '#111';
+        sCtx.beginPath(); sCtx.ellipse(140, 158, 5, 10, 0, 0, Math.PI * 2); sCtx.fill();
+        sCtx.beginPath(); sCtx.ellipse(196, 158, 5, 10, 0, 0, Math.PI * 2); sCtx.fill();
+        sCtx.beginPath(); sCtx.moveTo(160, 180); sCtx.lineTo(176, 180); sCtx.lineTo(168, 190); sCtx.fill();
+      } else {
+        const sky = sCtx.createLinearGradient(0, 0, 0, 220);
+        sky.addColorStop(0, '#363b42');
+        sky.addColorStop(0.65, '#c9cfd6');
+        sky.addColorStop(1, '#ffffff');
+        sCtx.fillStyle = sky;
+        sCtx.fillRect(0, 0, w, h);
+
+        // Distant peaks
+        sCtx.fillStyle = '#8b929a';
+        sCtx.beginPath();
+        sCtx.moveTo(0, 250); sCtx.lineTo(95, 115); sCtx.lineTo(190, 210); sCtx.lineTo(275, 92); sCtx.lineTo(w, 230); sCtx.lineTo(w, h); sCtx.lineTo(0, h);
+        sCtx.fill();
+
+        // Snow ridge highlight
+        sCtx.fillStyle = '#f5f6f7';
+        sCtx.beginPath();
+        sCtx.moveTo(275, 92); sCtx.lineTo(245, 150); sCtx.lineTo(286, 144); sCtx.lineTo(315, 175);
+        sCtx.fill();
+
+        // Foreground dark ridge + lake reflection
+        sCtx.fillStyle = '#202428';
+        sCtx.beginPath();
+        sCtx.moveTo(0, 240); sCtx.lineTo(130, 150); sCtx.lineTo(245, 252); sCtx.lineTo(w, 218); sCtx.lineTo(w, h); sCtx.lineTo(0, h);
+        sCtx.fill();
+
+        const mist = sCtx.createLinearGradient(0, 220, 0, 315);
+        mist.addColorStop(0, 'rgba(255,255,255,0.75)');
+        mist.addColorStop(1, 'rgba(40,44,48,0.1)');
+        sCtx.fillStyle = mist;
+        sCtx.fillRect(0, 230, w, 106);
+      }
+    }
+
+    const BAYER_4X4 = [
+      [0, 8, 2, 10],
+      [12, 4, 14, 6],
+      [3, 11, 1, 9],
+      [15, 7, 13, 5]
+    ];
+
+    function ditherImageData(imgData, algo, brightness, contrast, inkRGB, paperRGB) {
+      const { width, height, data } = imgData;
+      const gray = new Float32Array(width * height);
+      for (let i = 0; i < width * height; i++) {
+        const idx = i * 4;
+        let lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        lum = (lum - 128) * contrast + 128 + brightness;
+        gray[i] = Math.max(0, Math.min(255, lum));
+      }
+
+      const out = new Uint8ClampedArray(width * height * 4);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const pos = y * width + x;
+          const oldVal = gray[pos];
+          let isWhite;
+          if (algo === 'bayer') {
+            const threshold = ((BAYER_4X4[y % 4][x % 4] + 0.5) / 16) * 255;
+            isWhite = oldVal > threshold;
+          } else {
+            isWhite = oldVal > 127;
+            const err = oldVal - (isWhite ? 255 : 0);
+            if (algo === 'atkinson') {
+              const e = err / 8;
+              if (x + 1 < width) gray[pos + 1] += e;
+              if (x + 2 < width) gray[pos + 2] += e;
+              if (y + 1 < height) {
+                if (x > 0) gray[pos + width - 1] += e;
+                gray[pos + width] += e;
+                if (x + 1 < width) gray[pos + width + 1] += e;
+              }
+              if (y + 2 < height) gray[pos + width * 2] += e;
+            } else {
+              // Floyd-Steinberg
+              if (x + 1 < width) gray[pos + 1] += err * (7 / 16);
+              if (y + 1 < height) {
+                if (x > 0) gray[pos + width - 1] += err * (3 / 16);
+                gray[pos + width] += err * (5 / 16);
+                if (x + 1 < width) gray[pos + width + 1] += err * (1 / 16);
+              }
+            }
+          }
+          const rgb = isWhite ? paperRGB : inkRGB;
+          const o = pos * 4;
+          out[o] = rgb[0];
+          out[o + 1] = rgb[1];
+          out[o + 2] = rgb[2];
+          out[o + 3] = 255;
+        }
+      }
+      return new ImageData(out, width, height);
+    }
+
+    function renderReceipt() {
+      const W = receiptCanvas.width;
+      const H = receiptCanvas.height;
+      const age = Number(ageRange.value) / 100;
+      const brightness = Number(brightRange.value);
+      const contrast = Number(contrastRange.value);
+
+      document.getElementById('brightVal').textContent = String(brightness);
+      document.getElementById('contrastVal').textContent = contrast.toFixed(2);
+      document.getElementById('ageVal').textContent = `${Math.round(age * 100)}%`;
+
+      const paperRGB = [
+        Math.round(252 - age * 14),
+        Math.round(251 - age * 22),
+        Math.round(248 - age * 46)
+      ];
+      const inkRGB = [
+        Math.round(22 + age * 48),
+        Math.round(22 + age * 44),
+        Math.round(24 + age * 36)
+      ];
+      const paperCss = `rgb(${paperRGB.join(',')})`;
+      const inkCss = `rgb(${inkRGB.join(',')})`;
+
+      rCtx.clearRect(0, 0, W, H);
+
+      // Draw serrated receipt paper polygon
+      rCtx.fillStyle = paperCss;
+      rCtx.beginPath();
+      rCtx.moveTo(0, 0);
+      rCtx.lineTo(W, 0);
+      rCtx.lineTo(W, H - 12);
+      const teeth = 24;
+      const step = W / teeth;
+      for (let i = teeth; i >= 0; i--) {
+        const tx = i * step;
+        const ty = i % 2 === 0 ? H - 12 : H;
+        rCtx.lineTo(tx, ty);
+      }
+      rCtx.closePath();
+      rCtx.fill();
+
+      // Header text
+      rCtx.fillStyle = inkCss;
+      rCtx.font = 'bold 18px ui-monospace, monospace';
+      rCtx.textAlign = 'center';
+      rCtx.fillText('*** DA1 THERMAL CAMERA ***', W / 2, 34);
+      rCtx.font = '12px ui-monospace, monospace';
+      const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      rCtx.fillText(`NO.${serialNo}  ${nowStr}  ${currentAlgo.toUpperCase()}`, W / 2, 56);
+
+      // Dashed divider
+      rCtx.strokeStyle = inkCss;
+      rCtx.setLineDash([4, 4]);
+      rCtx.beginPath(); rCtx.moveTo(22, 68); rCtx.lineTo(W - 22, 68); rCtx.stroke();
+      rCtx.setLineDash([]);
+
+      // Dithered photo block
+      const srcData = sCtx.getImageData(0, 0, 336, 336);
+      const dithered = ditherImageData(srcData, currentAlgo, brightness, contrast, inkRGB, paperRGB);
+      rCtx.putImageData(dithered, 24, 82);
+
+      // Photo frame hairline
+      rCtx.strokeStyle = inkCss;
+      rCtx.lineWidth = 1.5;
+      rCtx.strokeRect(24, 82, 336, 336);
+
+      // Caption & Receipt Footer
+      rCtx.fillStyle = inkCss;
+      rCtx.textAlign = 'left';
+      rCtx.font = 'bold 15px -apple-system, "PingFang SC", sans-serif';
+      const caption = (captionInput.value || '此时此刻，趁热递给身边的人。').trim();
+      rCtx.fillText(caption.slice(0, 20), 24, 448);
+      if (caption.length > 20) rCtx.fillText(caption.slice(20, 40), 24, 470);
+
+      rCtx.font = '11px ui-monospace, monospace';
+      rCtx.fillText('MEMORY: 0 MB   INK: 0%   COST: ¥0.03', 24, 498);
+
+      // Decorative barcode
+      let bx = 24;
+      for (let i = 0; i < 48; i++) {
+        const bw = ((i * 7 + serialNo) % 3) + 1;
+        if (i % 2 === 0) rCtx.fillRect(bx, 510, bw * 2, 36);
+        bx += bw * 2 + 2;
+        if (bx > W - 30) break;
+      }
+      rCtx.textAlign = 'center';
+      rCtx.font = '11px ui-monospace, monospace';
+      rCtx.fillText('DAILY SPARK · ISSUE #001 · HAND OVER WITH WARMTH', W / 2, 562);
+    }
+
+    function playShutterPrintAnimation() {
+      serialNo++;
+      receiptWrap.classList.add('printing');
+      renderReceipt();
+      setTimeout(() => receiptWrap.classList.remove('printing'), 90);
+    }
+
+    // Event bindings
+    document.querySelectorAll('#sampleRow button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#sampleRow button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSample = btn.dataset.sample;
+        drawSamplePhoto(currentSample);
+        renderReceipt();
+      });
+    });
+
+    document.querySelectorAll('#algoRow button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#algoRow button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentAlgo = btn.dataset.algo;
+        renderReceipt();
+      });
+    });
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        sCtx.clearRect(0, 0, 336, 336);
+        sCtx.drawImage(img, sx, sy, side, side, 0, 0, 336, 336);
+        document.querySelectorAll('#sampleRow button').forEach((b) => b.classList.remove('active'));
+        playShutterPrintAnimation();
+        URL.revokeObjectURL(img.src);
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    [brightRange, contrastRange, ageRange, captionInput].forEach((el) => {
+      el.addEventListener('input', renderReceipt);
+    });
+
+    document.getElementById('printBtn').addEventListener('click', playShutterPrintAnimation);
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = receiptCanvas.toDataURL('image/png');
+      a.download = `da1-thermal-receipt-${serialNo}.png`;
+      a.click();
+    });
+
+    drawSamplePhoto(currentSample);
+    renderReceipt();
+  </script>
+</body>
+</html>
