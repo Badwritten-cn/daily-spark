@@ -195,11 +195,14 @@
       color: var(--muted);
       margin-bottom: 5px;
       gap: 4px;
+      white-space: nowrap;
     }
     .metric-val-wrap {
       display: inline-flex;
       align-items: baseline;
-      gap: 5px;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .metric-val {
       font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -438,14 +441,25 @@
     }
 
     @media (max-width: 820px) {
-      .workspace {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .city-wrap {
-        min-height: 270px;
-        height: 36vh;
-      }
-      .stamp-btn { padding: 10px 4px; font-size: 12px; }
+      .app { padding: 8px 10px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+      .topbar { padding: 8px 10px; gap: 6px; }
+      .seal-badge { width: 30px; height: 30px; font-size: 14px; }
+      .brand h1 { font-size: 15px; }
+      .brand p { display: none; }
+      .pill-btn { padding: 5px 9px; font-size: 12px; }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .canvas-head { padding: 7px 10px; font-size: 11px; }
+      .city-wrap { min-height: 205px; height: 26vh; }
+      .desk { padding: 10px; gap: 8px; }
+      .metric { padding: 6px 8px; }
+      .metric-top { font-size: 11px; }
+      .metric-val { font-size: 12px; }
+      .docket-card { padding: 10px; gap: 6px; }
+      .docket-title { font-size: 15px; }
+      .docket-desc { font-size: 12px; line-height: 1.4; }
+      .docket-clauses { padding: 6px 8px; font-size: 11px; }
+      .stamp-btn { padding: 9px 4px; font-size: 12px; }
+      .stamp-btn small { font-size: 10px; }
     }
   </style>
 </head>
@@ -744,36 +758,37 @@
 
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-    function unlockAudio() {
+    function playStampSound(kind) {
       if (!state.soundOn) return;
       try {
         if (!state.audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) state.audioCtx = new AC();
+          if (!AC) return;
+          state.audioCtx = new AC();
         }
-        if (state.audioCtx && state.audioCtx.state === 'suspended') {
-          state.audioCtx.resume().catch(() => {});
+        const fire = () => {
+          try {
+            const now = state.audioCtx.currentTime;
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = kind === 'approve' ? 'triangle' : kind === 'forms' ? 'sine' : kind === 'tap' ? 'sine' : 'sawtooth';
+            const f0 = kind === 'approve' ? 230 : kind === 'forms' ? 380 : kind === 'tap' ? 520 : 130;
+            const f1 = kind === 'approve' ? 72 : kind === 'forms' ? 190 : kind === 'tap' ? 340 : 58;
+            osc.frequency.setValueAtTime(f0, now);
+            osc.frequency.exponentialRampToValueAtTime(f1, now + 0.13);
+            gain.gain.setValueAtTime(kind === 'tap' ? 0.1 : 0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+          } catch {}
+        };
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().then(fire).catch(() => {});
+        } else {
+          fire();
         }
-      } catch {}
-    }
-
-    function playStampSound(kind) {
-      if (!state.soundOn) return;
-      unlockAudio();
-      if (!state.audioCtx) return;
-      try {
-        const now = state.audioCtx.currentTime;
-        const osc = state.audioCtx.createOscillator();
-        const gain = state.audioCtx.createGain();
-        osc.type = kind === 'approve' ? 'triangle' : kind === 'forms' ? 'sine' : 'sawtooth';
-        osc.frequency.setValueAtTime(kind === 'approve' ? 210 : kind === 'forms' ? 360 : 120, now);
-        osc.frequency.exponentialRampToValueAtTime(kind === 'approve' ? 70 : kind === 'forms' ? 190 : 58, now + 0.14);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.connect(gain);
-        gain.connect(state.audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.17);
       } catch {}
     }
 
@@ -1319,9 +1334,16 @@
       if (best) {
         state.selectedTile = best;
         state.pinnedTile = best.type === 'empty' ? best : null;
-        els.toast.textContent = best.type === 'empty'
-          ? `已选定地块 (${best.r + 1},${best.c + 1})：下次盖章将优先在此生效`
-          : `地块 (${best.r + 1},${best.c + 1})：${best.name}`;
+        playStampSound('tap');
+        if (best.type === 'empty') {
+          spawnFloater(best.r, best.c, '📍 已选址', '#c93b2b');
+          els.toast.textContent = `已选定地块 (${best.r + 1},${best.c + 1})：下次盖章将优先在此生效`;
+        } else {
+          best.pop = 0.68;
+          spawnBurst(best.r, best.c, TILE_COLORS[best.type] || '#1f5c78');
+          spawnFloater(best.r, best.c, best.name, '#1b2432');
+          els.toast.textContent = `地块 (${best.r + 1},${best.c + 1})：${best.name}`;
+        }
       }
     });
 
@@ -1427,15 +1449,33 @@
       els.exportModal.classList.add('open');
     });
 
-    document.getElementById('btnCopySummary').addEventListener('click', async () => {
+    document.getElementById('btnCopySummary').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
       const mayor = (els.mayorName.value || '值班审批官').trim();
       const summary = `🏛️ Permit City 市政执政成绩单\n签发官：${mayor}（${buildVerdict()}）\n已审案件：${state.handled} 件（准建 ${state.approved} / 补件 ${state.forms} / 驳回 ${state.rejected}）\n市民快乐 ${state.joy}%｜繁文缛节 ${state.tape}%｜市财政 ¥${state.budget}万｜混沌度 ${state.chaos}%`;
+      let copied = false;
       try {
-        await navigator.clipboard.writeText(summary);
-        els.toast.textContent = '✅ 政绩摘要已复制到剪贴板！';
-      } catch {
-        els.toast.textContent = '请手动长按上方成绩单图片保存。';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(summary);
+          copied = true;
+        }
+      } catch {}
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = summary;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch {}
       }
+      btn.textContent = copied ? '✅ 已复制摘要!' : '✅ 请长按上方图片保存';
+      els.toast.textContent = copied ? '✅ 政绩摘要已复制到剪贴板！' : '请长按上方成绩单图片保存。';
+      setTimeout(() => { btn.textContent = '📋 复制政绩摘要'; }, 1800);
     });
 
     document.getElementById('btnCloseModal').addEventListener('click', () => {
