@@ -152,15 +152,16 @@
       width: 100%;
       height: 100%;
       display: block;
+      cursor: pointer;
     }
     .canvas-toast {
       position: absolute;
       left: 12px;
       bottom: 12px;
-      background: rgba(27, 36, 50, 0.88);
+      background: rgba(27, 36, 50, 0.9);
       color: #fff;
       font-size: 12px;
-      padding: 6px 11px;
+      padding: 7px 12px;
       border-radius: 999px;
       pointer-events: none;
       max-width: calc(100% - 24px);
@@ -171,7 +172,7 @@
 
     .desk {
       padding: 14px;
-      gap: 12px;
+      gap: 11px;
     }
     .metrics {
       display: grid;
@@ -179,6 +180,7 @@
       gap: 8px;
     }
     .metric {
+      position: relative;
       background: #fff;
       border: 1px solid var(--line);
       border-radius: 11px;
@@ -192,6 +194,12 @@
       font-size: 12px;
       color: var(--muted);
       margin-bottom: 5px;
+      gap: 4px;
+    }
+    .metric-val-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
     }
     .metric-val {
       font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -199,6 +207,16 @@
       color: var(--ink);
       font-size: 13px;
     }
+    .metric-delta {
+      font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .metric-delta.show { opacity: 1; }
+    .metric-delta.up { color: var(--green); }
+    .metric-delta.down { color: var(--red); }
     .bar-bg {
       height: 7px;
       border-radius: 999px;
@@ -221,6 +239,11 @@
       flex-direction: column;
       gap: 9px;
       min-width: 0;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .docket-card.stamped {
+      transform: scale(0.985) rotate(-0.5deg);
+      box-shadow: 0 2px 10px rgba(27, 36, 50, 0.14);
     }
     .docket-meta {
       display: flex;
@@ -261,23 +284,26 @@
     }
     .stamp-overlay {
       position: absolute;
-      right: 12px;
-      top: 14px;
-      padding: 4px 10px;
-      border: 2.5px solid var(--red);
+      right: 14px;
+      top: 50%;
+      padding: 6px 14px;
+      border: 3px solid var(--red);
       color: var(--red);
       font-weight: 900;
-      font-size: 13px;
-      border-radius: 6px;
-      transform: rotate(-10deg) scale(1.1);
+      font-size: 17px;
+      letter-spacing: 0.08em;
+      border-radius: 8px;
+      transform: translateY(-50%) rotate(-12deg) scale(1.45);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.16s ease, transform 0.16s ease;
-      background: rgba(255, 255, 255, 0.88);
+      transition: opacity 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+      z-index: 5;
     }
     .stamp-overlay.show {
       opacity: 1;
-      transform: rotate(-10deg) scale(1);
+      transform: translateY(-50%) rotate(-12deg) scale(1);
     }
 
     .stamp-actions {
@@ -297,14 +323,15 @@
       align-items: center;
       gap: 3px;
       color: #fff;
-      transition: transform 0.12s ease;
+      transition: transform 0.12s ease, filter 0.12s ease;
     }
     .stamp-btn small {
       font-weight: 500;
       font-size: 11px;
-      opacity: 0.9;
+      opacity: 0.92;
     }
-    .stamp-btn:active { transform: scale(0.96); }
+    .stamp-btn:hover { filter: brightness(1.06); }
+    .stamp-btn:active { transform: scale(0.95); }
     .btn-approve { background: var(--green); }
     .btn-forms { background: var(--amber); }
     .btn-reject { background: var(--red); }
@@ -336,6 +363,7 @@
       padding: 8px 11px;
       font-size: 12px;
       color: var(--muted);
+      cursor: pointer;
     }
     .log-box {
       background: #f5efe2;
@@ -343,9 +371,9 @@
       padding: 8px 10px;
       font-size: 12px;
       color: #465060;
-      max-height: 82px;
+      max-height: 86px;
       overflow-y: auto;
-      line-height: 1.45;
+      line-height: 1.5;
     }
 
     /* Export Preview Modal */
@@ -428,11 +456,11 @@
         <div class="seal-badge">批</div>
         <div>
           <h1>Permit City · 市政审批局模拟器</h1>
-          <p>灵感源自 Show HN「SimCity, but with Permits」— 盖章前先看三遍附件</p>
+          <p>灵感源自 Show HN「SimCity, but with Permits」— 点选空地或直接盖章，看城市如何演化</p>
         </div>
       </div>
       <div class="top-actions">
-        <button class="pill-btn" id="btnSound" type="button">🔊 盖章音效: 关</button>
+        <button class="pill-btn" id="btnSound" type="button">🔊 盖章音效: 开</button>
         <button class="pill-btn" id="btnReset" type="button">🔄 换届重开</button>
         <button class="pill-btn primary" id="btnExport" type="button">🏛️ 签发执政成绩单</button>
       </div>
@@ -441,45 +469,57 @@
     <main class="workspace">
       <section class="panel">
         <div class="canvas-head">
-          <strong>🏙️ 等距市政沙盘实况（点击地块查看批文状态）</strong>
-          <span id="cityStats">已处理 0 件 · 建筑 4 处</span>
+          <strong id="canvasTitle">🏙️ 等距市政沙盘（点击空地指定落地点，再盖章审批）</strong>
+          <span id="cityStats">已审 0 件 · 建筑 4 处</span>
         </div>
         <div class="city-wrap">
           <canvas id="cityCanvas"></canvas>
-          <div class="canvas-toast" id="canvasToast">欢迎上任！城市正等待你的第一枚公章。</div>
+          <div class="canvas-toast" id="canvasToast">欢迎上任！点击右侧三枚公章开始审批，或点击空地指定施工位。</div>
         </div>
       </section>
 
       <section class="panel desk">
         <div class="metrics">
           <div class="metric">
-            <div class="metric-top"><span>😊 市民快乐</span><span class="metric-val" id="valJoy">62%</span></div>
+            <div class="metric-top">
+              <span>😊 市民快乐</span>
+              <span class="metric-val-wrap"><span class="metric-delta" id="deltaJoy"></span><span class="metric-val" id="valJoy">62%</span></span>
+            </div>
             <div class="bar-bg"><div class="bar-fill" id="barJoy" style="width:62%;background:#1e7a56;"></div></div>
           </div>
           <div class="metric">
-            <div class="metric-top"><span>📑 繁文缛节</span><span class="metric-val" id="valTape">45%</span></div>
+            <div class="metric-top">
+              <span>📑 繁文缛节</span>
+              <span class="metric-val-wrap"><span class="metric-delta" id="deltaTape"></span><span class="metric-val" id="valTape">45%</span></span>
+            </div>
             <div class="bar-bg"><div class="bar-fill" id="barTape" style="width:45%;background:#c47d1a;"></div></div>
           </div>
           <div class="metric">
-            <div class="metric-top"><span>💰 市财政</span><span class="metric-val" id="valBudget">¥540万</span></div>
+            <div class="metric-top">
+              <span>💰 市财政</span>
+              <span class="metric-val-wrap"><span class="metric-delta" id="deltaBudget"></span><span class="metric-val" id="valBudget">¥540万</span></span>
+            </div>
             <div class="bar-bg"><div class="bar-fill" id="barBudget" style="width:54%;background:#1f5c78;"></div></div>
           </div>
           <div class="metric">
-            <div class="metric-top"><span>🌪️ 城市混沌</span><span class="metric-val" id="valChaos">18%</span></div>
+            <div class="metric-top">
+              <span>🌪️ 城市混沌</span>
+              <span class="metric-val-wrap"><span class="metric-delta" id="deltaChaos"></span><span class="metric-val" id="valChaos">18%</span></span>
+            </div>
             <div class="bar-bg"><div class="bar-fill" id="barChaos" style="width:18%;background:#c93b2b;"></div></div>
           </div>
         </div>
 
-        <article class="docket-card">
+        <article class="docket-card" id="docketCard">
           <div class="stamp-overlay" id="stampOverlay">准予施工</div>
           <div class="docket-meta">
             <span class="tag" id="caseCode">NO.2026-001</span>
-            <span id="caseApplicant">申请人：街角居民老张</span>
+            <span id="caseApplicant">申请人：东街居民老张</span>
           </div>
           <h2 class="docket-title" id="caseTitle">申请在人行道旁种一棵 3 米高银杏树</h2>
-          <p class="docket-desc" id="caseDesc">老张自费买好了树苗，希望为光秃秃的东街添一点秋色，承诺每周亲自浇水。</p>
+          <p class="docket-desc" id="caseDesc">老张自费买好树苗想添一点秋色，还写了保证书承诺每周亲自拎水桶浇水。</p>
           <div class="docket-clauses" id="caseClause">
-            ⚖️ 审查提示：第 402 条规定，高度超 2.5 米植物需先提交《落叶飘移轨迹评估》及《邻里日照遮挡谅解备忘录》。
+            ⚖️ 条例 402-B：树高超 2.5 米须先缴《落叶清扫责任险》及 6 户邻居签字《日照阴影谅解书》。
           </div>
         </article>
 
@@ -490,18 +530,18 @@
           </button>
           <button class="stamp-btn btn-forms" id="btnForms" type="button">
             📑 补 7 份附件
-            <small>收印花税+拖延</small>
+            <small>架围挡+收印花税</small>
           </button>
           <button class="stamp-btn btn-reject" id="btnReject" type="button">
             ❌ 就地驳回
-            <small>维持绝对秩序</small>
+            <small>贴封条保秩序</small>
           </button>
         </div>
 
-        <div class="policy-toggle">
-          <span>🏛️ 附加条例：开启「加急窗口印花税」(每次补件财政 +¥30万)</span>
-          <input type="checkbox" id="chkStampTax" style="width:20px;height:20px;cursor:pointer;" />
-        </div>
+        <label class="policy-toggle" for="chkStampTax">
+          <span>🏛️ 附加条例：开启「加急窗口印花税」(每次补件财政额外 +¥30万)</span>
+          <input type="checkbox" id="chkStampTax" style="width:20px;height:20px;cursor:pointer;flex-shrink:0;" />
+        </label>
 
         <div class="mayor-row">
           <label for="mayorName" style="font-size:13px;font-weight:700;">签发市长：</label>
@@ -552,10 +592,10 @@
         desc: '老张自费买好树苗想添一点秋色，还写了保证书承诺每周亲自拎水桶浇水。',
         clause: '⚖️ 条例 402-B：树高超 2.5 米须先缴《落叶清扫责任险》及 6 户邻居签字《日照阴影谅解书》。',
         tileType: 'tree',
-        tileName: '银杏微绿地',
-        approve: { joy: +10, tape: -6, budget: -15, chaos: +4, msg: '银杏树种下了！市民拍照打卡，落叶处长出几张长椅。' },
-        forms:   { joy: -5, tape: +12, budget: +20, chaos: -2, msg: '老张拿着 7 份表格清单陷入沉思，树苗暂时寄养在阳台上。' },
-        reject:  { joy: -11, tape: +7, budget: +5, chaos: -6, msg: '人行道保持了令人安心的 100% 空旷水泥原貌。' }
+        tileName: '金黄银杏角',
+        approve: { joy: +10, tape: -6, budget: -15, chaos: +4, msg: '银杏树落地生根！市民拍照打卡，落叶处长出几张长椅。' },
+        forms:   { joy: -5, tape: +12, budget: +20, chaos: -2, msg: '老张领走 7 份表格，地块先摆起待补件围挡与纸堆。' },
+        reject:  { joy: -11, tape: +7, budget: +5, chaos: -6, msg: '就地贴封条驳回！人行道保持令人安心的 100% 空旷水泥。' }
       },
       {
         code: 'NO.2026-002',
@@ -564,10 +604,10 @@
         desc: '每天早上 7:00~9:00 在地铁出口旁出摊，香味半径可达 80 米，上班族呼声极高。',
         clause: '⚖️ 条例 118-C：油烟排放按《小型餐饮临时许可证》审定，另需确认葱花是否触发周边过敏预案。',
         tileType: 'stall',
-        tileName: '葱油饼摊位',
+        tileName: '热气葱油饼摊',
         approve: { joy: +14, tape: -5, budget: +25, chaos: +9, msg: '地铁口飘满葱香！早八打工人幸福感爆棚，排起十米长队。' },
-        forms:   { joy: -6, tape: +11, budget: +15, chaos: -3, msg: '阿婆需先取得《面粉颗粒扩散听证会》排期，预计排到下季度。' },
-        reject:  { joy: -14, tape: +8, budget: -10, chaos: -5, msg: '秩序井然，只是早高峰通勤者们的眼神略显哀怨。' }
+        forms:   { joy: -6, tape: +11, budget: +15, chaos: -3, msg: '阿婆被要求参加《面粉颗粒扩散听证会》，先立起黄线围挡。' },
+        reject:  { joy: -14, tape: +8, budget: -10, chaos: -5, msg: '摊位被封条劝退，早高峰通勤者们叹气路过。' }
       },
       {
         code: 'NO.2026-003',
@@ -576,10 +616,10 @@
         desc: '小陈复刻了 MIT 无桨悬浮氦气鲸鱼，想让它在社区上空缓慢巡游做晚安灯塔。',
         clause: '⚖️ 条例 909-X：现行低空管理法仅定义“无人机”，未覆盖“会摇尾巴的氦气充气哺乳动物”。',
         tileType: 'whale',
-        tileName: '氦气鲸鱼塔',
-        approve: { joy: +12, tape: -8, budget: -20, chaos: +13, msg: '夜空多了一条发光的悬浮白鲸！全城小孩追着抬头挥手。' },
-        forms:   { joy: -4, tape: +14, budget: +25, chaos: +2, msg: '小陈被要求填写《非刚性飞行物尾巴摆动频率申报表》。' },
-        reject:  { joy: -9, tape: +6, budget: 0, chaos: -7, msg: '天空恢复纯净标准蓝，没有一丝奇思妙想打扰云层。' }
+        tileName: '氦气鲸鱼泊塔',
+        approve: { joy: +12, tape: -8, budget: -20, chaos: +13, msg: '天空多了一条发光悬浮白鲸！全城小孩追着抬头挥手。' },
+        forms:   { joy: -4, tape: +14, budget: +25, chaos: +2, msg: '小陈正在苦填《非刚性飞行物尾巴摆动频率申报表》。' },
+        reject:  { joy: -9, tape: +6, budget: 0, chaos: -7, msg: '低空禁飞封条生效，云层恢复标准纯蓝。' }
       },
       {
         code: 'NO.2026-004',
@@ -588,9 +628,9 @@
         desc: '书店认为整条街灰扑扑太压抑，想用环保漆给街角消防栓穿上一件艺术外衣。',
         clause: '⚖️ 条例 007-R：市政急救设施颜色必须保持消防红，改动需由消防、城管、色彩委员会三方联合盖章。',
         tileType: 'studio',
-        tileName: '蓝门牌书屋',
+        tileName: '克莱因蓝书屋',
         approve: { joy: +9, tape: -7, budget: -10, chaos: +10, msg: '克莱因蓝角落意外成了周末约拍地标，书店营业额翻倍。' },
-        forms:   { joy: -3, tape: +10, budget: +10, chaos: -2, msg: '色卡样品已送审三部门，预计 45 个工作日后比对潘通色号。' },
+        forms:   { joy: -3, tape: +10, budget: +10, chaos: -2, msg: '色卡样品已送审三部门，地块挂起“色号复核中”告示牌。' },
         reject:  { joy: -7, tape: +5, budget: 0, chaos: -6, msg: '消防栓保住了庄严的红，文艺青年们叹了口气。' }
       },
       {
@@ -627,7 +667,7 @@
         tileName: '活体木积木塔',
         approve: { joy: +11, tape: -7, budget: -25, chaos: +14, msg: '每天下班经过广场形状都不一样！今天被人垒成了长颈鹿。' },
         forms:   { joy: -4, tape: +11, budget: +15, chaos: -1, msg: '市民每挪动一块木头需提前 24 小时在系统备案坐标。' },
-        reject:  { joy: -8, tape: +6, budget: +5, chaos: -8, msg: '空地继续围上蓝色铁皮挡板，安全且毫无惊喜。' }
+        reject:  { joy: -8, tape: +6, budget: +5, chaos: -8, msg: '空地继续围上红白禁建挡板，安全且毫无惊喜。' }
       },
       {
         code: 'NO.2026-008',
@@ -645,15 +685,17 @@
 
     const TILE_COLORS = {
       empty: '#e3dac8',
+      pending: '#d99a26',
+      blocked: '#b84237',
       hall: '#d66853',
       house: '#5c8ead',
       park: '#6da36c',
-      tree: '#5a9e58',
-      stall: '#e29538',
+      tree: '#d89b2b',
+      stall: '#e27d38',
       whale: '#4a8eb2',
-      studio: '#335c9c',
+      studio: '#2452b3',
       cafe: '#c76b7b',
-      plaza: '#8a73b5',
+      plaza: '#7e66b8',
       maze: '#b88b4a',
       garden: '#4fa175'
     };
@@ -670,26 +712,30 @@
       caseIndex: 0,
       grid: [],
       selectedTile: null,
+      pinnedTile: null,
       particles: [],
+      floaters: [],
       clouds: [
-        { x: 0.15, y: 0.16, s: 1.0, v: 0.015 },
-        { x: 0.62, y: 0.12, s: 0.78, v: 0.011 },
-        { x: 0.85, y: 0.24, s: 0.62, v: 0.018 }
+        { x: 0.15, y: 0.14, s: 1.0, v: 0.015 },
+        { x: 0.62, y: 0.10, s: 0.78, v: 0.011 },
+        { x: 0.85, y: 0.22, s: 0.62, v: 0.018 }
       ],
-      soundOn: false,
+      soundOn: true,
       audioCtx: null,
-      stampTimer: null
+      stampTimer: null,
+      nextCaseTimer: null,
+      deltaTimer: null
     };
 
     function initGrid() {
       state.grid = [];
       for (let r = 0; r < 6; r++) {
         for (let c = 0; c < 6; c++) {
-          let type = 'empty', name = '待审批空地', height = 0.2;
+          let type = 'empty', name = '待审批空地', height = 0.2, stacks = 0;
           if (r === 2 && c === 2) { type = 'hall'; name = '市政审批总局'; height = 1.45; }
           else if ((r === 2 && c === 3) || (r === 3 && c === 2)) { type = 'house'; name = '既有居民楼'; height = 0.9; }
           else if (r === 1 && c === 3) { type = 'park'; name = '老街口袋公园'; height = 0.45; }
-          state.grid.push({ r, c, type, name, height, bob: Math.random() * 6.28, pop: 1 });
+          state.grid.push({ r, c, type, name, height, stacks, bob: Math.random() * 6.28, pop: 1 });
         }
       }
     }
@@ -720,8 +766,8 @@
         const osc = state.audioCtx.createOscillator();
         const gain = state.audioCtx.createGain();
         osc.type = kind === 'approve' ? 'triangle' : kind === 'forms' ? 'sine' : 'sawtooth';
-        osc.frequency.setValueAtTime(kind === 'approve' ? 180 : kind === 'forms' ? 320 : 110, now);
-        osc.frequency.exponentialRampToValueAtTime(kind === 'approve' ? 68 : 75, now + 0.14);
+        osc.frequency.setValueAtTime(kind === 'approve' ? 210 : kind === 'forms' ? 360 : 120, now);
+        osc.frequency.exponentialRampToValueAtTime(kind === 'approve' ? 70 : kind === 'forms' ? 190 : 58, now + 0.14);
         gain.gain.setValueAtTime(0.18, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
         osc.connect(gain);
@@ -737,12 +783,17 @@
       stats: document.getElementById('cityStats'),
       valJoy: document.getElementById('valJoy'),
       barJoy: document.getElementById('barJoy'),
+      deltaJoy: document.getElementById('deltaJoy'),
       valTape: document.getElementById('valTape'),
       barTape: document.getElementById('barTape'),
+      deltaTape: document.getElementById('deltaTape'),
       valBudget: document.getElementById('valBudget'),
       barBudget: document.getElementById('barBudget'),
+      deltaBudget: document.getElementById('deltaBudget'),
       valChaos: document.getElementById('valChaos'),
       barChaos: document.getElementById('barChaos'),
+      deltaChaos: document.getElementById('deltaChaos'),
+      docketCard: document.getElementById('docketCard'),
       caseCode: document.getElementById('caseCode'),
       caseApplicant: document.getElementById('caseApplicant'),
       caseTitle: document.getElementById('caseTitle'),
@@ -751,11 +802,16 @@
       stampOverlay: document.getElementById('stampOverlay'),
       logBox: document.getElementById('logBox'),
       mayorName: document.getElementById('mayorName'),
-      chkTax: document.getElementById('chkStampTax'),
+      chkStampTax: document.getElementById('chkStampTax'),
       exportModal: document.getElementById('exportModal'),
       exportImg: document.getElementById('exportImg'),
       dlLink: document.getElementById('dlLink')
     };
+
+    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (isTouch) {
+      document.getElementById('canvasTitle').textContent = '🏙️ 等距市政沙盘（轻触空地选址，再盖章审批）';
+    }
 
     function currentCase() {
       const idx = state.caseIndex % CASES.length;
@@ -764,7 +820,13 @@
       return round === 1 ? base : { ...base, code: `NO.2026-${String(state.caseIndex + 1).padStart(3, '0')}` };
     }
 
-    function renderUI() {
+    function showDelta(el, val, unit = '%') {
+      if (!val) { el.classList.remove('show'); return; }
+      el.textContent = `${val > 0 ? '+' : ''}${val}${unit}`;
+      el.className = `metric-delta show ${val > 0 ? 'up' : 'down'}`;
+    }
+
+    function renderMetrics() {
       els.valJoy.textContent = `${state.joy}%`;
       els.barJoy.style.width = `${state.joy}%`;
       els.valTape.textContent = `${state.tape}%`;
@@ -774,15 +836,23 @@
       els.valChaos.textContent = `${state.chaos}%`;
       els.barChaos.style.width = `${state.chaos}%`;
 
-      const built = state.grid.filter(t => t.type !== 'empty').length;
-      els.stats.textContent = `已审 ${state.handled} 件 · 建成 ${built}/36 地块`;
+      const built = state.grid.filter(t => !['empty', 'pending', 'blocked'].includes(t.type)).length;
+      const pend = state.grid.filter(t => t.type === 'pending').length;
+      els.stats.textContent = `已审 ${state.handled} 件 · 建成 ${built} · 围挡 ${pend}`;
+    }
 
+    function renderDocket() {
       const item = currentCase();
       els.caseCode.textContent = item.code;
       els.caseApplicant.textContent = `申请人：${item.applicant}`;
       els.caseTitle.textContent = item.title;
       els.caseDesc.textContent = item.desc;
       els.caseClause.textContent = item.clause;
+    }
+
+    function renderUI() {
+      renderMetrics();
+      renderDocket();
     }
 
     function appendLog(text) {
@@ -793,67 +863,142 @@
       els.logBox.prepend(line);
     }
 
-    function showStamp(label, color) {
-      els.stampOverlay.textContent = label;
-      els.stampOverlay.style.color = color;
-      els.stampOverlay.style.borderColor = color;
-      els.stampOverlay.classList.add('show');
-      clearTimeout(state.stampTimer);
-      state.stampTimer = setTimeout(() => {
-        els.stampOverlay.classList.remove('show');
-      }, 650);
+    function pickTargetTile(preferEmpty = true) {
+      if (state.pinnedTile && (state.pinnedTile.type === 'empty' || state.pinnedTile.type === 'pending' || state.pinnedTile.type === 'blocked')) {
+        const chosen = state.pinnedTile;
+        state.pinnedTile = null;
+        return chosen;
+      }
+      state.pinnedTile = null;
+      const empties = state.grid.filter(t => t.type === 'empty');
+      if (empties.length > 0 && preferEmpty) {
+        return empties[Math.floor(Math.random() * empties.length)];
+      }
+      const reusable = state.grid.filter(t => t.type === 'pending' || t.type === 'blocked');
+      if (reusable.length > 0) {
+        return reusable[Math.floor(Math.random() * reusable.length)];
+      }
+      return state.grid[Math.floor(Math.random() * state.grid.length)];
     }
 
-    function decide(action) {
-      const item = currentCase();
-      const delta = item[action];
-      state.joy = clamp(state.joy + delta.joy, 0, 100);
-      state.tape = clamp(state.tape + delta.tape, 0, 100);
-      const bonusTax = (action === 'forms' && els.chkStampTax.checked) ? 30 : 0;
-      state.budget = clamp(state.budget + delta.budget + bonusTax, 0, 999);
-      state.chaos = clamp(state.chaos + delta.chaos, 0, 100);
-      state.handled++;
-
-      if (action === 'approve') {
-        state.approved++;
-        showStamp('准予施工', '#1e7a56');
-        playStampSound('approve');
-        const empties = state.grid.filter(t => t.type === 'empty');
-        if (empties.length > 0) {
-          const target = empties[Math.floor(Math.random() * empties.length)];
-          target.type = item.tileType;
-          target.name = item.tileName;
-          target.height = 0.75 + Math.random() * 0.65;
-          target.pop = 0.05;
-          state.selectedTile = target;
-          spawnBurst(target.r, target.c, TILE_COLORS[target.type] || '#1e7a56');
-        }
-      } else if (action === 'forms') {
-        state.forms++;
-        showStamp('退回补件×7', '#c47d1a');
-        playStampSound('forms');
-      } else {
-        state.rejected++;
-        showStamp('就地驳回', '#c93b2b');
-        playStampSound('reject');
-      }
-
-      els.toast.textContent = delta.msg + (bonusTax ? '（印花税 +¥30万）' : '');
-      appendLog(`${item.code} → ${delta.msg}`);
-      state.caseIndex++;
-      renderUI();
+    function spawnFloater(r, c, text, color) {
+      state.floaters.push({ r, c, text, color, life: 1 });
     }
 
     function spawnBurst(r, c, color) {
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 16; i++) {
         state.particles.push({
           r, c,
-          vx: (Math.random() - 0.5) * 1.4,
-          vy: -0.9 - Math.random() * 1.4,
+          vx: (Math.random() - 0.5) * 1.7,
+          vy: -1.1 - Math.random() * 1.5,
           life: 1,
           color
         });
       }
+    }
+
+    function decide(action) {
+      // If a transition timer from a previous fast click is still pending, flush it immediately
+      if (state.nextCaseTimer) {
+        clearTimeout(state.nextCaseTimer);
+        state.nextCaseTimer = null;
+        renderDocket();
+      }
+
+      const item = currentCase();
+      const delta = item[action];
+      const bonusTax = (action === 'forms' && els.chkStampTax && els.chkStampTax.checked) ? 30 : 0;
+      const budgetDiff = delta.budget + bonusTax;
+
+      state.joy = clamp(state.joy + delta.joy, 0, 100);
+      state.tape = clamp(state.tape + delta.tape, 0, 100);
+      state.budget = clamp(state.budget + budgetDiff, 0, 999);
+      state.chaos = clamp(state.chaos + delta.chaos, 0, 100);
+      state.handled++;
+
+      showDelta(els.deltaJoy, delta.joy, '%');
+      showDelta(els.deltaTape, delta.tape, '%');
+      showDelta(els.deltaBudget, budgetDiff, '万');
+      showDelta(els.deltaChaos, delta.chaos, '%');
+      clearTimeout(state.deltaTimer);
+      state.deltaTimer = setTimeout(() => {
+        [els.deltaJoy, els.deltaTape, els.deltaBudget, els.deltaChaos].forEach(el => el.classList.remove('show'));
+      }, 1100);
+
+      let stampLabel = '准予施工';
+      let stampColor = '#1e7a56';
+
+      if (action === 'approve') {
+        state.approved++;
+        playStampSound('approve');
+        const target = pickTargetTile(true);
+        target.type = item.tileType;
+        target.name = item.tileName;
+        target.height = 0.8 + Math.random() * 0.55;
+        target.pop = 0.05;
+        state.selectedTile = target;
+        spawnBurst(target.r, target.c, TILE_COLORS[target.type] || '#1e7a56');
+        spawnFloater(target.r, target.c, `✅ +${item.tileName}`, '#1e7a56');
+      } else if (action === 'forms') {
+        state.forms++;
+        stampLabel = '退回补件×7';
+        stampColor = '#c47d1a';
+        playStampSound('forms');
+        const pendingTiles = state.grid.filter(t => t.type === 'pending');
+        const target = (state.pinnedTile && state.pinnedTile.type === 'empty')
+          ? (() => { const t = state.pinnedTile; state.pinnedTile = null; return t; })()
+          : (pendingTiles.length >= 6 ? pendingTiles[Math.floor(Math.random() * pendingTiles.length)] : pickTargetTile(true));
+        if (target.type === 'pending') {
+          target.stacks = Math.min(5, (target.stacks || 1) + 1);
+          target.height = 0.35 + target.stacks * 0.22;
+        } else {
+          target.type = 'pending';
+          target.stacks = 1;
+          target.height = 0.5;
+        }
+        target.name = `待补件围挡 (${target.stacks * 7}份表)`;
+        target.pop = 0.15;
+        state.selectedTile = target;
+        spawnBurst(target.r, target.c, '#d99a26');
+        spawnFloater(target.r, target.c, `📑 补7表${bonusTax ? ' +¥30万' : ''}`, '#c47d1a');
+      } else {
+        state.rejected++;
+        stampLabel = '就地驳回';
+        stampColor = '#c93b2b';
+        playStampSound('reject');
+        const target = pickTargetTile(true);
+        target.type = 'blocked';
+        target.name = `已贴禁建封条 (${item.code})`;
+        target.height = 0.25;
+        target.pop = 0.1;
+        state.selectedTile = target;
+        spawnBurst(target.r, target.c, '#c93b2b');
+        spawnFloater(target.r, target.c, '❌ 就地驳回', '#c93b2b');
+      }
+
+      // Slam stamp on current card first, then slide to next case
+      els.stampOverlay.textContent = stampLabel;
+      els.stampOverlay.style.color = stampColor;
+      els.stampOverlay.style.borderColor = stampColor;
+      els.stampOverlay.classList.add('show');
+      els.docketCard.classList.add('stamped');
+
+      els.toast.textContent = delta.msg + (bonusTax ? '（加急印花税 +¥30万）' : '');
+      appendLog(`${item.code} [${stampLabel}] → ${delta.msg}`);
+
+      state.caseIndex++;
+      renderMetrics();
+
+      clearTimeout(state.stampTimer);
+      state.stampTimer = setTimeout(() => {
+        els.stampOverlay.classList.remove('show');
+        els.docketCard.classList.remove('stamped');
+      }, 320);
+
+      state.nextCaseTimer = setTimeout(() => {
+        state.nextCaseTimer = null;
+        renderDocket();
+      }, 340);
     }
 
     // Isometric Canvas Engine
@@ -878,10 +1023,10 @@
     resizeCanvas();
 
     function isoProject(r, c) {
-      const tileW = Math.min(cw * 0.135, ch * 0.21, 78);
+      const tileW = Math.min(cw * 0.145, ch * 0.22, 82);
       const tileH = tileW * 0.52;
       const originX = cw * 0.5;
-      const originY = ch * 0.34;
+      const originY = ch * 0.30;
       const x = originX + (c - r) * (tileW * 0.5);
       const y = originY + (c + r) * (tileH * 0.5);
       return { x, y, tileW, tileH };
@@ -895,38 +1040,7 @@
       return `rgb(${r},${g},${b})`;
     }
 
-    function drawIsoTile(tile, tNow) {
-      const { x, y, tileW, tileH } = isoProject(tile.r, tile.c);
-      const baseColor = TILE_COLORS[tile.type] || '#dfd5c3';
-      const isSel = state.selectedTile === tile;
-      const hw = tileW * 0.5;
-      const hh = tileH * 0.5;
-
-      // Ground diamond
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + hw, y + hh);
-      ctx.lineTo(x, y + tileH);
-      ctx.lineTo(x - hw, y + hh);
-      ctx.closePath();
-      ctx.fillStyle = tile.type === 'empty' ? '#e7dfd0' : '#d5ccb9';
-      ctx.fill();
-      ctx.strokeStyle = isSel ? '#c93b2b' : 'rgba(27,36,50,0.14)';
-      ctx.lineWidth = isSel ? 2 : 1;
-      ctx.stroke();
-
-      if (tile.type === 'empty') return;
-
-      const scalePop = tile.pop;
-      const bh = tileW * 0.62 * tile.height * scalePop;
-      const floatOff = tile.type === 'whale' ? Math.sin(tNow * 2.2 + tile.bob) * 8 : 0;
-
-      // Draw building block / feature
-      const topY = y - bh + floatOff;
-      const bhw = hw * 0.72;
-      const bhh = hh * 0.72;
-      const centerY = y + hh + floatOff;
-
+    function drawBox(x, centerY, topY, bhw, bhh, hh, baseColor) {
       // Left face
       ctx.beginPath();
       ctx.moveTo(x - bhw, centerY);
@@ -956,21 +1070,151 @@
       ctx.closePath();
       ctx.fillStyle = shade(baseColor, 18);
       ctx.fill();
+    }
 
-      // Special ornaments
+    function drawIsoTile(tile, tNow) {
+      const { x, y, tileW, tileH } = isoProject(tile.r, tile.c);
+      const baseColor = TILE_COLORS[tile.type] || '#dfd5c3';
+      const isSel = state.selectedTile === tile;
+      const hw = tileW * 0.5;
+      const hh = tileH * 0.5;
+
+      // Ground diamond
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + hw, y + hh);
+      ctx.lineTo(x, y + tileH);
+      ctx.lineTo(x - hw, y + hh);
+      ctx.closePath();
+      if (tile.type === 'empty') ctx.fillStyle = isSel ? '#f9edd2' : '#e7dfd0';
+      else if (tile.type === 'blocked') ctx.fillStyle = '#f2d9d5';
+      else if (tile.type === 'pending') ctx.fillStyle = '#f5e7c4';
+      else ctx.fillStyle = '#d5ccb9';
+      ctx.fill();
+
+      ctx.strokeStyle = isSel ? '#c93b2b' : 'rgba(27,36,50,0.16)';
+      ctx.lineWidth = isSel ? 2.2 : 1;
+      ctx.stroke();
+
+      if (tile.type === 'empty') {
+        if (isSel) {
+          ctx.fillStyle = '#c93b2b';
+          ctx.beginPath();
+          ctx.arc(x, y + hh, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return;
+      }
+
+      if (tile.type === 'blocked') {
+        // Red X seal tape on rejected lot
+        ctx.strokeStyle = '#c93b2b';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(x - hw * 0.45, y + hh * 0.65);
+        ctx.lineTo(x + hw * 0.45, y + hh * 1.35);
+        ctx.moveTo(x + hw * 0.45, y + hh * 0.65);
+        ctx.lineTo(x - hw * 0.45, y + hh * 1.35);
+        ctx.stroke();
+        return;
+      }
+
+      if (tile.type === 'pending') {
+        // Stacked bureaucratic paper piles + yellow caution cone
+        const layers = tile.stacks || 1;
+        for (let i = 0; i < layers; i++) {
+          const ly = y + hh - i * 6 * tile.pop;
+          ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#f3ebd8';
+          ctx.strokeStyle = '#b47816';
+          ctx.lineWidth = 1;
+          drawRoundedRect(ctx, x - 11, ly - 5, 22, 9, 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.moveTo(x + 10, y + hh + 2);
+        ctx.lineTo(x + 15, y + hh - 10 * tile.pop);
+        ctx.lineTo(x + 20, y + hh + 2);
+        ctx.closePath();
+        ctx.fill();
+        return;
+      }
+
+      const scalePop = tile.pop;
+      const bh = tileW * 0.6 * tile.height * scalePop;
+      const floatOff = tile.type === 'whale' ? Math.sin(tNow * 2.4 + tile.bob) * 7 : 0;
+      const topY = y - bh + floatOff;
+      const bhw = hw * 0.72;
+      const bhh = hh * 0.72;
+      const centerY = y + hh + floatOff;
+
+      if (tile.type === 'tree') {
+        // Ginkgo trunk + golden glowing crown
+        ctx.fillStyle = '#6f4e37';
+        ctx.fillRect(x - 3, y + hh - 18 * scalePop, 6, 18 * scalePop);
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(x, y + hh - 24 * scalePop, 15 * scalePop, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(x - 4, y + hh - 28 * scalePop, 7 * scalePop, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+
+      drawBox(x, centerY, topY, bhw, bhh, hh, baseColor);
+
+      // Recognizable rooftop ornaments
       if (tile.type === 'hall') {
         ctx.fillStyle = '#fff5d6';
         ctx.beginPath();
-        ctx.arc(x, topY + 2, 4.5, 0, Math.PI * 2);
+        ctx.arc(x, topY + 2, 5, 0, Math.PI * 2);
         ctx.fill();
       } else if (tile.type === 'whale') {
-        ctx.fillStyle = '#ffffff';
-        drawRoundedRect(ctx, x - 11, topY - 12, 22, 10, 5);
+        ctx.fillStyle = '#e0f7ff';
+        drawRoundedRect(ctx, x - 14, topY - 14, 28, 12, 6);
         ctx.fill();
-      } else if (tile.type === 'tree' || tile.type === 'park') {
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.arc(x + 8, topY - 8, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tile.type === 'park' || tile.type === 'garden') {
         ctx.fillStyle = '#3f7d43';
         ctx.beginPath();
         ctx.arc(x, topY - 2, bhw * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        if (tile.type === 'garden') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x - 1, topY - 12, 2, 10);
+          ctx.fillRect(x + 1, topY - 12, 7, 5);
+        }
+      } else if (tile.type === 'cafe') {
+        // Tiny cat ears on roof!
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.moveTo(x - 10, topY + 2); ctx.lineTo(x - 6, topY - 8); ctx.lineTo(x - 2, topY + 2);
+        ctx.moveTo(x + 2, topY + 2); ctx.lineTo(x + 6, topY - 8); ctx.lineTo(x + 10, topY + 2);
+        ctx.fill();
+      } else if (tile.type === 'stall') {
+        // Awning stripe + steam dot
+        ctx.fillStyle = '#fff7ed';
+        ctx.fillRect(x - 10, topY + 1, 20, 4);
+        const sy = topY - 6 - ((tNow * 14) % 10);
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath();
+        ctx.arc(x, sy, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tile.type === 'plaza') {
+        // Spinning vinyl record on plaza roof
+        ctx.fillStyle = '#1b2432';
+        ctx.beginPath();
+        ctx.ellipse(x, topY + 3, 11, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(x, topY + 3, 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -983,7 +1227,7 @@
 
       ctx.clearRect(0, 0, cw, ch);
 
-      // Subtle blueprint grid backdrop
+      // Blueprint grid backdrop
       ctx.strokeStyle = 'rgba(31, 92, 120, 0.06)';
       ctx.lineWidth = 1;
       for (let gx = 0; gx < cw; gx += 28) {
@@ -1008,7 +1252,7 @@
       const sorted = [...state.grid].sort((a, b) => (a.r + a.c) - (b.r + b.c));
       for (const tile of sorted) {
         if (tile.pop < 1) {
-          tile.pop = Math.min(1, tile.pop + dt * 3.8);
+          tile.pop = Math.min(1, tile.pop + dt * 4.2);
         }
         drawIsoTile(tile, tSec);
       }
@@ -1016,20 +1260,46 @@
       // Burst particles
       for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
-        p.life -= dt * 1.6;
+        p.life -= dt * 1.5;
         if (p.life <= 0) {
           state.particles.splice(i, 1);
           continue;
         }
         const pos = isoProject(p.r, p.c);
-        const px = pos.x + p.vx * (1 - p.life) * 34;
-        const py = pos.y + p.vy * (1 - p.life) * 34;
+        const px = pos.x + p.vx * (1 - p.life) * 38;
+        const py = pos.y + p.vy * (1 - p.life) * 38;
         ctx.globalAlpha = p.life;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.arc(px, py, 3.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
+      }
+
+      // Floating callout labels above newly stamped tiles
+      for (let i = state.floaters.length - 1; i >= 0; i--) {
+        const f = state.floaters[i];
+        f.life -= dt * 0.72;
+        if (f.life <= 0) {
+          state.floaters.splice(i, 1);
+          continue;
+        }
+        const pos = isoProject(f.r, f.c);
+        const fy = pos.y - 26 - (1 - f.life) * 38;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, f.life * 1.4);
+        ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        const tw = ctx.measureText(f.text).width;
+        ctx.fillStyle = 'rgba(255,255,255,0.94)';
+        drawRoundedRect(ctx, pos.x - tw / 2 - 8, fy - 14, tw + 16, 22, 11);
+        ctx.fill();
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = f.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(f.text, pos.x, fy + 1);
+        ctx.restore();
       }
 
       requestAnimationFrame(frame);
@@ -1040,7 +1310,7 @@
       const rect = els.canvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
-      let best = null, bestDist = 45;
+      let best = null, bestDist = 48;
       for (const tile of state.grid) {
         const p = isoProject(tile.r, tile.c);
         const d = Math.hypot(px - p.x, py - (p.y + p.tileH * 0.5));
@@ -1048,7 +1318,10 @@
       }
       if (best) {
         state.selectedTile = best;
-        els.toast.textContent = `地块 (${best.r + 1},${best.c + 1})：${best.name}`;
+        state.pinnedTile = best.type === 'empty' ? best : null;
+        els.toast.textContent = best.type === 'empty'
+          ? `已选定地块 (${best.r + 1},${best.c + 1})：下次盖章将优先在此生效`
+          : `地块 (${best.r + 1},${best.c + 1})：${best.name}`;
       }
     });
 
@@ -1063,9 +1336,10 @@
     });
 
     document.getElementById('btnReset').addEventListener('click', () => {
+      if (state.nextCaseTimer) { clearTimeout(state.nextCaseTimer); state.nextCaseTimer = null; }
       state.joy = 62; state.tape = 45; state.budget = 540; state.chaos = 18;
       state.handled = 0; state.approved = 0; state.forms = 0; state.rejected = 0;
-      state.caseIndex = 0; state.selectedTile = null;
+      state.caseIndex = 0; state.selectedTile = null; state.pinnedTile = null; state.floaters = []; state.particles = [];
       initGrid();
       els.logBox.innerHTML = '<div>[09:00] 新一届市政审批官走马上任，桌上的待签公文已码放整齐。</div>';
       els.toast.textContent = '新任期开启！请审阅第一份市政报建申请。';
